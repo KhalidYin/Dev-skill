@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install script: symlink project skill directories to Claude, Codex, Agents, and Workbuddy skill roots.
+# Install project links for other agents and a discovery manifest for Antigravity.
 set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -25,6 +25,15 @@ fi
 if [ ${#skills[@]} -eq 0 ]; then
     echo "No skill directories found in project root."
     exit 0
+fi
+
+# The manifest points to real source directories instead of links in skills/.
+if [ -d "${HOME}/.gemini/config" ]; then
+    registration_args=("$PROJECT_ROOT/scripts/register_antigravity.py" --config-root "${HOME}/.gemini/config" --project-root "$PROJECT_ROOT")
+    if [ -n "$SKILL_NAME" ]; then
+        registration_args+=(--skill "$SKILL_NAME")
+    fi
+    python "${registration_args[@]}"
 fi
 
 for target_dir in "${TARGET_DIRS[@]}"; do
@@ -62,4 +71,4 @@ for target_dir in "${TARGET_DIRS[@]}"; do
     echo ""
 done
 
-echo "Done. Linked skills are available to Claude Code, Codex, Agents, and Workbuddy."
+echo "Done. Linked skills are available to Claude Code, Codex, Agents, Workbuddy, and Antigravity."

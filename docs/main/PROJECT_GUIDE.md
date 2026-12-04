@@ -24,6 +24,7 @@ Dev-skill 是一个 Codex Skill 工厂，用于创建、维护、校验、安装
 
 - **职责**：创建、安装、校验、索引和打包 skill。
 - **入口**：`scripts/new_skill.py`、`scripts/install.ps1`、`scripts/validate_all.py`、`scripts/generate_index.py`、`scripts/package_all.py`
+- **安装目标**：Claude、Codex、Agents、Workbuddy 和 Antigravity。前四者使用目录链接（Windows 可回退 Junction/复制）。Antigravity 由两套安装脚本调用 `scripts/register_antigravity.py`，在 `~/.gemini/config/skills.json` 登记真实源码根目录，保留其他清单项，迁移时仅移除精确指向本项目的旧链接；单技能安装使用 `include_only` 限定。
 
 ### 注册表与索引
 

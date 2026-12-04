@@ -1,5 +1,5 @@
-checklist_version: "0.2.1"
-checklist_date: "2026-11-05"
+checklist_version: "0.3.0"
+checklist_date: "2026-11-20"
 design_tags:
   - randomized
   - blinded
@@ -113,237 +113,286 @@ items:
     scope: study
     basis: [ICH-M11]
     check: "General statistical conventions and references; note separately if a required supplied sponsor template's structure is missing."
+    check_zh: 核对通用统计约定和参考依据。申办方提供了必用模板时，单独记录缺失的结构。
   - id: CH-02
     layer: chapter
     scope: unit
     basis: [ICH-M11]
     check: "Analysis populations and grouping conventions for this part."
+    check_zh: 核对本研究部分的分析人群和治疗归组规则。
   - id: CH-03
     layer: chapter
     scope: unit
     basis: [ICH-M11]
     check: "Demographics and baseline summary, including baseline time where material."
+    check_zh: 核对人口学特征与基线资料的汇总，必要时明确基线时点。
   - id: CH-04
     layer: chapter
     scope: unit
     basis: [ICH-M11]
     check: "Analysis content for the primary objective or primary trial decision."
+    check_zh: 核对主要研究目的或主要试验决策对应的分析。
   - id: CH-05
     layer: chapter
     scope: unit
     basis: [ICH-M11]
     check: "Analysis content for each stated secondary objective, including which claims are confirmatory where applicable."
+    check_zh: 逐项核对次要研究目的对应的分析，适用时明确哪些结论用于确证。
   - id: CH-11
     layer: chapter
     scope: unit
     basis: [ICH-M11]
     check: "Analysis content for each stated exploratory objective."
+    check_zh: 逐项核对探索性研究目的对应的分析。
   - id: CH-06
     layer: chapter
     scope: unit
     basis: [ICH-M11]
     check: "Safety analysis or rationale if the trial has no applicable safety objective or assessment."
+    check_zh: 核对安全性分析。无适用的安全性目的或评估时，核查理由。
   - id: CH-07
     layer: chapter
     scope: unit
     basis: [ICH-M11]
     check: "Other analyses if planned, such as subgroup, PK, or biomarker analyses."
+    check_zh: 核对计划开展的其他分析，如亚组、药代动力学或生物标志物分析。
   - id: CH-08
     layer: chapter
     scope: unit
     basis: [ICH-M11]
     check: "Interim analysis and stopping or adaptation content for planned looks."
+    check_zh: 核对计划开展的期中分析及其停止或调整规则。
     any_tags: [interim, adaptive, multistage]
   - id: CH-09
     layer: chapter
     scope: unit
     basis: [ICH-M11]
     check: "Multiplicity control or rationale aligned with planned claims and decisions."
+    check_zh: 核对多重性控制方法或相应理由是否与拟作出的结论和决策一致。
     any_tags: [multiplicity]
   - id: CH-10
     layer: chapter
     scope: unit
     basis: [ICH-M11]
     check: "Sample size or cohort sizing rationale and its location."
+    check_zh: 核对样本量或队列规模的确定依据及其出处。
   - id: OBJ-01
     scope: unit
     basis: [ICH-E8, ICH-M11]
     check: "Align objectives, endpoint hierarchy and intended conclusions across synopsis, objectives, design and statistics."
+    check_zh: 核对摘要、研究目的、设计和统计章节中的目的、终点层级及拟作出的结论是否一致。
   - id: OBJ-02
     scope: unit
     basis: [ICH-M11, ICH-E9]
     check: "For material endpoints, verify measurement variable, origin or baseline, assessment time, outcome metric and summary or contrast."
+    check_zh: 对重要终点核对测量变量、起点或基线、评估时间、结局度量以及汇总或比较方式。
   - id: DES-01
     scope: unit
     basis: [ICH-E8, ICH-M11]
     check: "Verify eligibility, allocation or cohort entry, analysis population and comparison structure support the stated objective; identify divergences that affect interpretation."
+    check_zh: 核对入选条件、分配或队列进入规则、分析人群及比较方式是否支持研究目的，指出影响解释的差异。
   - id: DAT-01
     layer: cross-check
     scope: unit
     basis: [ICH-E8, ICH-M11]
     check: "Reconcile endpoint timing and required assessments with the visit schedule, assessment procedures and applicable windows."
+    check_zh: 将终点评估时点和所需测量与访视表、评估流程及适用时间窗逐项对照。
   - id: DAT-02
     layer: cross-check
     scope: unit
     basis: [ICH-E9, ICH-M11]
     check: "Trace treatment discontinuation, rescue, progression or switching to follow-up and data availability when relevant. Distinguish treatment stop, follow-up stop and withdrawal of consent."
+    check_zh: 核对停药、补救治疗、进展或换药后的随访和数据可得性，区分停止治疗、停止随访及撤回同意。
   - id: N-01
     scope: unit
     basis: [ICH-E9, ICH-M11]
     check: "Check the rationale for sample or cohort size against its purpose: estimation precision, hypothesis testing, event yield, toxicity evaluation, simulation, or explicitly justified feasibility."
+    check_zh: 核对样本量或队列规模的依据是否对应估计精度、假设检验、预期事件数、毒性评价、模拟或有明确理由的可行性目标。
   - id: N-02
     layer: cross-check
     scope: unit
     basis: [PRACTICE, ICH-M11]
     check: "Reconcile total, enrolled, treated, evaluable and analyzed counts, cohort or arm totals, replacements and event targets wherever specified; check arithmetic if inputs are available."
+    check_zh: 核对总例数、入组、治疗、可评价及纳入分析例数，各队列或组别合计、替补及目标事件数；有输入时复算。
   - id: ANA-01
     scope: unit
     basis: [ICH-E9, ICH-M11]
     check: "Define the analysis population and denominator for each key endpoint, with handling of exclusions, assignments and protocol deviations where material."
+    check_zh: 核对关键终点的分析人群和分母，必要时说明排除、归组及方案偏离的处理。
   - id: ANA-02
     scope: unit
     basis: [ICH-E9, ICH-M11]
     check: "Verify the principal estimator or summary, relevant uncertainty measure and planned inference match the endpoint, population and study objective."
+    check_zh: 核对主要估计方法或汇总指标、不确定性度量及拟作的推断是否匹配终点、人群和研究目的。
   - id: ANA-03
     scope: unit
     basis: [ICH-E9, ICH-E9R1]
     check: "Explain missing or unevaluable observations, relevant assumptions and sensitivity checks when needed; distinguish missing data from events that change interpretation."
+    check_zh: 核对缺失或不可评价观测的处理、相应假设及必要的敏感性分析，区分缺失数据与改变解释的事件。
   - id: SAF-01
     scope: unit
     basis: [ICH-M11, ICH-E9]
     check: "Verify safety population, reporting period and key safety endpoints or summaries match the design, dosing and visit schedule."
+    check_zh: 核对安全性人群、报告时段及关键安全性终点或汇总是否符合设计、给药和访视安排。
   - id: DEC-01
     scope: unit
     basis: [ICH-E8, ICH-M11]
     check: "Trace any claim, action or progression decision to its objective, eligible data, timing, criterion and decision owner as applicable. For descriptive work verify the interpretation boundary."
+    check_zh: 将结论、行动和推进决策追溯至目标、可用数据、时机、判据和决策者。对描述性研究核对解释边界。
   - id: VER-01
     scope: study
     basis: [ICH-M11, PRACTICE]
     check: "Identify the effective protocol version and map stated material statistical changes, including rationale and timing relative to relevant data review if stated."
+    check_zh: 确认生效方案版本，追溯已声明的重要统计变更、理由及文件所载的变更与数据审阅的时间关系。
   - id: VER-02
     layer: cross-check
     scope: study
     basis: [PRACTICE]
     check: "If comparing a supplied amendment, distinguish disclosed change from unresolved conflict between the amendment and the effective protocol."
+    check_zh: 提供修订案时，核对已披露的变更以及修订案与生效方案之间尚未解决的冲突。
     requires: [protocol-amendment]
   - id: VER-03
     layer: cross-check
     scope: unit
     basis: [ICH-E9, PRACTICE]
     check: "Compare protocol and supplied SAP for material statistical commitments; record disclosure separately from substantive agreement."
+    check_zh: 对照方案与所供 SAP 的重要统计约定，分别记录变更披露情况和内容的一致性。
     requires: [sap]
   - id: RND-01
     scope: unit
     basis: [SPIRIT-2025, ICH-E9]
     check: "Reconcile randomization unit, ratio, sequence and concealment with the design and implementation; assess cluster or other randomization units when applicable."
+    check_zh: 核对随机化单位、比例、序列和分配隐藏是否与设计和实施一致，适用时评估整群等随机化单位。
     any_tags: [randomized]
   - id: RND-02
     scope: unit
     basis: [ICH-E9, SPIRIT-2025]
     check: "Reconcile allocation factors, randomization strata and unit of allocation with the planned analysis or documented rationale for differences."
+    check_zh: 核对分配因素、随机化分层和分配单位与计划分析的一致性，以及差异的理由。
     any_tags: [randomized]
   - id: BLD-01
     scope: unit
     basis: [SPIRIT-2025, ICH-M11]
     check: "Verify who is blinded, who may unblind, emergency access and safeguards for bias or information flow."
+    check_zh: 核对设盲对象、揭盲权限、紧急访问及控制偏倚或信息流动的措施。
     any_tags: [blinded]
   - id: SGL-01
     scope: unit
     basis: [ICH-E8, ICH-M11]
     check: "Check the single-arm objective, population and observed estimate; distinguish descriptive results, a fixed-benchmark comparison and a comparative claim. For response outcomes verify denominator and handling of unevaluable participants."
+    check_zh: 核对单臂研究目的、人群及观测估计值，区分描述性结果、固定基准比较和组间比较结论。对应答终点核对分母及不可评价者的处理。
     any_tags: [single-arm]
   - id: BMK-01
     scope: unit
     basis: [ICH-E8, ICH-E9]
     check: "Check the fixed benchmark source, clinical rationale and relevance of population, treatment line, assessment and follow-up; align benchmark, target, sizing and inference."
+    check_zh: 核对固定基准的来源、临床理由、人群、治疗线数、评估与随访的可比性，以及基准、目标、样本量和推断的一致性。
     any_tags: [benchmark]
   - id: CMP-01
     scope: unit
     basis: [ICH-E8, ICH-E9]
     check: "Identify the comparator data and eligibility, index date, endpoint ascertainment and follow-up; check whether confounding, selection and missingness are addressed for the planned inference."
+    check_zh: 明确对照数据、入选条件、索引日期、终点判定及随访，核对拟作推断是否考虑混杂、选择和缺失。
     any_tags: [nonrandomized-comparison, external-control]
   - id: EXT-01
     scope: unit
     basis: [ICH-E8, PRACTICE]
     check: "Verify external data provenance, timing, access, harmonization and whether external data are used for estimation, borrowing or a sensitivity analysis."
+    check_zh: 核对外部数据的来源、时间、访问条件和标准协调，明确用于估计、信息借用或敏感性分析。
     any_tags: [external-control]
   - id: ESC-01
     scope: unit
     basis: [ICH-M11, CDE-DOSE]
     check: "Reconcile DLT definition, assessment window, evaluability, replacements, and timing of decisions with the cohort design and schedule."
+    check_zh: 将剂量限制性毒性定义、评估窗、可评价标准、替补及决策时机与队列设计和访视安排对照。
     any_tags: [dose-escalation]
   - id: ESC-02
     scope: unit
     basis: [ICH-M11, CDE-DOSE]
     check: "Check initial dose, cohort size, allowed escalation, de-escalation or expansion, stopping rules and decision authority against the specified algorithm or model."
+    check_zh: 按预设算法或模型核对起始剂量、队列规模、允许的递增、递减或扩展、停止规则及决策权限。
     any_tags: [dose-escalation]
   - id: EXP-01
     scope: unit
     basis: [ICH-M11, CDE-DOSE]
     check: "Verify expansion entry, dose selection, cohort-specific objectives, evaluability, sizing and continuation or stopping decisions."
+    check_zh: 核对扩展队列的进入条件、剂量选择、各队列目标、可评价标准、规模及继续或停止决策。
     any_tags: [dose-expansion]
   - id: SEQ-01
     scope: unit
     basis: [ICH-E9, ICH-M11]
     check: "Match each stage's evaluable count, timing, boundary and action to the design and distinguish exploration from formal testing, including implications for estimation or error rates."
+    check_zh: 逐阶段核对可评价例数、时机、界值和行动，区分探索与正式检验并评估对估计或错误率的影响。
     any_tags: [multistage]
   - id: COH-01
     scope: unit
     basis: [ICH-M11, PRACTICE]
     check: "Reconcile cohort opening, allocation, closure, pooling and total size with cohort-level and study-wide objectives; check inference boundaries across cohorts."
+    check_zh: 核对队列开放、分配、关闭、合并和总样本量与各队列及全研究目标的一致性，明确跨队列推断边界。
     any_tags: [multi-cohort]
   - id: INT-01
     scope: unit
     basis: [ICH-E9, ICH-M11]
     check: "Verify planned looks, triggering information, timing, boundaries and permissible actions. Address control of error when the looks support confirmatory claims."
+    check_zh: 核对计划分析次数、触发信息、时机、界值及允许的行动。用于确证性结论时核对错误率控制。
     any_tags: [interim]
   - id: INT-02
     scope: unit
     basis: [ICH-E9, ICH-M11]
     check: "Trace data access, decision maker and protection of trial integrity to the protocol and supplied oversight documents where relevant."
+    check_zh: 将数据访问、决策者及保护试验完整性的措施追溯至方案和所供监督文件。
     any_tags: [interim]
   - id: ADP-01
     scope: unit
     basis: [ICH-E8, ICH-E9, ICH-M11]
     check: "Identify allowable adaptations, data used, timing, constraints and decision thresholds; trace planned operating characteristics to the reported design assumptions."
+    check_zh: 明确允许的调整、所用数据、时机、限制和决策阈值，核对设计运行特征所依据的假设。
     any_tags: [adaptive]
   - id: BAY-01
     scope: unit
     basis: [ICH-M11, PRACTICE]
     check: "Identify model, prior, any borrowing, data inputs, thresholds and action rules; trace calibration or sensitivity of material design decisions."
+    check_zh: 核对模型、先验、信息借用、输入数据、阈值和行动规则，以及重要决策的校准或敏感性分析。
     any_tags: [bayesian]
   - id: TTE-01
     scope: unit
     basis: [ICH-E9, ICH-M11]
     check: "Check time origin, event definition, censoring, follow-up, data cutoff and alignment with the endpoint's objective and planned analysis."
+    check_zh: 核对起算时间、事件定义、删失、随访及数据截止规则是否与终点目的和计划分析一致。
     any_tags: [tte]
   - id: EVT-01
     scope: unit
     basis: [ICH-E9, ICH-M11]
     check: "Reconcile event target or information fraction, expected accrual, follow-up, and triggers across design, sizing and decision sections."
+    check_zh: 核对设计、样本量和决策章节中的目标事件数或信息分数、预期入组、随访及触发条件。
     any_tags: [event-driven]
   - id: NI-01
     scope: unit
     basis: [ICH-E9, FDA-NI]
     check: "Trace the margin's rationale, scale, direction, hypotheses, confidence bound or decision rule, and sample size assumptions."
+    check_zh: 追溯界值的依据、尺度和方向，核对假设、置信限或决策规则及样本量假设。
     any_tags: [non-inferiority]
   - id: NI-02
     scope: unit
     basis: [ICH-E9, FDA-NI]
     check: "Reconcile planned analysis sets, exclusions and sensitivity to deviations or missingness with interpretation of the non-inferiority result."
+    check_zh: 核对计划分析集、排除规则以及对偏离和缺失的敏感性是否支持非劣效结果的解释。
     any_tags: [non-inferiority]
   - id: MUL-01
     scope: unit
     basis: [ICH-E9, FDA-MULT, ICH-M11]
     check: "Match planned claims, endpoints, populations and comparisons to the multiplicity strategy, including the test order, thresholds and conditions for moving between tests."
+    check_zh: 将拟作结论、终点、人群及比较对应至多重性策略，核对检验顺序、阈值及进入下一检验的条件。
     any_tags: [multiplicity]
   - id: EST-01
     scope: unit
     basis: [ICH-E9R1, ICH-M11]
     check: "Trace estimand attributes and intercurrent-event strategies to endpoint measurement, post-event data collection, analysis and sensitivity to assumptions."
+    check_zh: 将估计目标属性与伴发事件策略追溯至终点测量、事件后数据采集、分析及假设的敏感性。
     any_tags: [estimand]
   - id: SPC-01
     scope: unit
     basis: [ICH-E8, PRACTICE]
     check: "Document the uncovered design feature, its affected decision, the applicable source or evidence gap, and the exact specialist question."
+    check_zh: 记录清单未覆盖的设计特征、受影响决策、适用来源或证据缺口，并明确需要专家回答的问题。
     any_tags: [specialist]

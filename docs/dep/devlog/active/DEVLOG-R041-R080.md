@@ -266,3 +266,29 @@
 
 - `review-tfl-shell/`、`tests/test_review_tfl_shell.py`、`docs/dep/plans/complete/P5-review-tfl-shell.md`（added）— `(uncommitted)`
 - `.skill-registry.json`、`SKILL_INDEX.md`、`docs/main/`、`docs/dep/PLAN.md`、`TASK_STATE.md`、devlog（modified）— `(uncommitted)`
+
+## 2026-11-25
+
+### R053 [15:43] SAP 意见排序与同类研究引用
+
+- 以十个统计模块组织同一根因的意见，按分析、严重度和原文位置排序。同类研究引用随对应意见展示。
+- 生成阶段决策和探索性删失两模块的合成样例。58 项审核相关回归通过，7 个 skill 通过格式校验，已核对本地 Codex 和 Claude 安装。
+
+## 2026-11-30
+
+### R054 [09:16] 同步技能到 Antigravity
+
+- 按 Antigravity 官方文档与本机配置，将全局安装目标加入 `~/.gemini/config/skills/`。Windows 与 Bash 安装脚本检测到配置根后自动创建缺失的技能目录，支持全量和指定技能安装。
+- Windows 实际安装七个项目技能，全部使用 Junction 指向本仓库，逐项核对目标和 `SKILL.md` SHA256。执行前确认所有已有安装目标均为本项目链接。
+- PowerShell 语法解析、Git Bash `bash -n`、七个技能全量校验和 diff 检查通过，索引已重新生成。Bash 本轮仅做语法检查，未在 macOS/Linux 实机执行；Antigravity 应用内技能发现未作 UI 验证。
+- 同步 README 和项目架构指南。文件为 `scripts/install.ps1`、`scripts/install.sh`、`README.md`、`docs/main/PROJECT_GUIDE.md`、本日志与索引，均未提交。
+
+## 2026-12-04
+
+### R055 [10:40] 临床统计审阅技能升级与依赖恢复
+
+- 升级 `review-sap/scripts/annotate_docx.py` 默认署名为 `Khalid Yin`（`KY`），默认输出去标签的自然书面体申办方批注（保留 `--style structured` 选项）；为 `review-protocol` 与 `review-tfl-shell` 补齐同规范的 `scripts/annotate_docx.py` 及 `references/docx-comments.md`。
+- 清理 `reconcile.py`、`cross-document-review.md`、`checklist.yaml` 及 `build_issue_log.py` 中硬编码的“口径”表述（统一改为“规则冲突 / 统计定义 / 标准协调”），保持 `review-sap` 与 `review-tfl-shell` 共享模块字节一致。
+- 为 `review-sap/scripts/build_issue_log.py` 新增原子化批量导入命令 `import-bundle`，并同步更新 `USAGE.md` 覆盖全部 5 个临床统计技能。
+- 恢复当前 Python 3.13 环境对固定提交 `tflshell` 2.1.0 的路径注册，并为 `tfls-shell` 入口脚本增加 `~/.codex/dependencies/tflshell-8d85a417/src` 回退查找，9 项 `test_tfls_shell.py` 回归转绿。
+- 全量 87 项单测（86 通过、1 跳过）、7 个 Skill 格式校验、`SKILL_INDEX.md` 重建、Antigravity/Codex/Claude 链接核验全部通过，并提交推送至远端仓库。

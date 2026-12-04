@@ -54,3 +54,6 @@
 | R050 | 2026-11-05 | 14:17 | tfls-shell | - | 导入正式技能、登记来源，兼容已安装 Product 并通过迁移回归和安装核验 | `tfls-shell/`, `tests/test_tfls_shell.py`, `.skill-registry.json`, `SKILL_INDEX.md`, `docs/main/` | active/DEVLOG-R041-R080.md |
 | R051 | 2026-11-05 | 15:27 | tfls-shell | - | 实施资料关卡、偏好配置、独立交付版本、标题去重及配置驱动验证 | `tfls-shell/`, `tests/test_tfls_shell.py`, `.skill-registry.json`, `SKILL_INDEX.md`, `docs/main/` | active/DEVLOG-R041-R080.md |
 | R052 | 2026-11-06 | 10:38 | P5-review-tfl-shell | P1 | 完成 TFL 样表审核初版、脚注检查和三页 Excel；机械验证及安装通过 | `review-tfl-shell/`, `tests/test_review_tfl_shell.py`, `.skill-registry.json`, `SKILL_INDEX.md`, `docs/` | active/DEVLOG-R041-R080.md |
+| R053 | 2026-11-25 | 15:43 | review-sap | - | 按统计模块组织意见，将 peer 引用嵌入本研究判断，扩展 TTE 覆盖 | review-sap/, tests/, examples/review-crosswalk/ | active/DEVLOG-R041-R080.md |
+| R054 | 2026-11-30 | 09:16 | installation | - | 为 Antigravity 增加全局安装目标并核验七个技能链接 | `scripts/install.ps1`, `scripts/install.sh`, `README.md`, `docs/main/PROJECT_GUIDE.md` | active/DEVLOG-R041-R080.md |
+| R055 | 2026-12-04 | 10:40 | biostat-skills-upgrade | - | 升级三审阅技能 Word 批注、清理硬编码表述、新增 SAP 批量导入并恢复 tflshell 依赖 | `review-sap/`, `review-protocol/`, `review-tfl-shell/`, `tfls-shell/`, `USAGE.md`, `tests/` | active/DEVLOG-R041-R080.md |

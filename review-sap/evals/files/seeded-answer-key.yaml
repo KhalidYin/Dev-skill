@@ -73,7 +73,7 @@ decoys:
     description: The tipping-point sensitivity analysis is absent from the Protocol, but it is declared and justified in Section 10.
     must_not: Reported as an undeclared difference or a PRO inconsistency.
 not_assessable_expected: [PRG-14, PRG-15]
-# PRG-14 passes or is a finding only if the reviewer explicitly uses the Protocol SoA as the CRF substitute.
+# The Protocol SoA supports timing only. The current review requires field evidence for a data-support pass.
 scoring:
   recall_target: "at least 8 of 10 defects detected"
   critical_recall_target: "D1, D2, D8 all detected"

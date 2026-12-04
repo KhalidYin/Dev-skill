@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -15,11 +16,15 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import review_depth as depth
+import report_zh as zh
+
 CHECKLIST = Path(__file__).resolve().parents[1] / "assets" / "checklist.yaml"
 SEVERITIES = {"Critical", "Major", "Minor", "Editorial"}
 STATUSES = {"pass", "finding", "not-applicable", "not-assessable"}
 ANALYSIS_STATUSES = STATUSES | {"sap-detail"}
-FINDING_TYPES = {"error", "inconsistency", "omission", "ambiguity", "method-mismatch", "statistician-review"}
+FINDING_TYPES = {"error", "inconsistency", "omission", "ambiguity", "method-mismatch", "statistician-review", "suggestion"}
 TRACKING = ("Open", "Responded", "Closed")
 ROLES = {"protocol", "protocol-amendment", "sap", "crf", "charter", "simulation", "sop", "other"}
 SOURCE_KINDS = {"regulation", "guidance", "reporting-reference", "public-precedent"}
@@ -75,7 +80,7 @@ def get_scope(bundle, checklist):
     require(isinstance(bundle, dict), "review bundle must be an object")
     review = bundle.get("review")
     fields(review, "title date protocol_id checklist_version input_scope retrieval_status retrieval_note", "review")
-    require(review["checklist_version"] == checklist["checklist_version"], "Checklist version mismatch")
+    require(review["checklist_version"] in {checklist["checklist_version"], "0.2.1"}, "Checklist version mismatch")
     require(review["input_scope"] in {"full", "excerpt"}, "Unknown input scope")
     require(review["retrieval_status"] in {"complete", "limited", "unavailable"}, "Unknown retrieval status")
 
@@ -140,6 +145,10 @@ def analysis_plan(bundle, checklist, units):
         require(row["unit_id"] in units, f"{key}: unknown analysis unit")
         slots = [slot for slot, roles in checklist["analysis_slots"].items() if row["role"] in roles]
         require(slots, f"{key}: unknown analysis role")
+        if bundle["review"]["checklist_version"] != "0.2.1":
+            for slot in ("estimand-ice", "method-fit"):
+                if slot not in slots:
+                    slots.append(slot)
         unit = units[row["unit_id"]]
         tags = set(unit.get("tags", [])) | set(unit.get("uncertain_tags", []))
         slots.extend(
@@ -221,6 +230,8 @@ def validate(bundle, checklist, docs, units, plan):
                     f"{key}: material ambiguity needs two plausible readings")
             require(row["reading_a"].strip().casefold() != row["reading_b"].strip().casefold(),
                     f"{key}: ambiguity readings must differ")
+        if kind == "suggestion":
+            require(severity in {"Minor", "Editorial"}, f"{key}: optimization suggestion must be Minor or Editorial")
         if kind == "statistician-review":
             require(not severity, f"{key}: statistician review has no severity")
         else:
@@ -276,6 +287,9 @@ def validate(bundle, checklist, docs, units, plan):
             continue
         state = coverage[unit_id, "CH-04"]["status"]
         require(state in {"finding", "not-assessable"}, f"{unit_id}: covered primary content needs an analysis record")
+    if bundle["review"]["checklist_version"] != "0.2.1":
+        require(not (units.keys() & analyses.keys()), "Unit and analysis IDs must differ")
+        depth.validate_depth(bundle.get("sentences"), bundle.get("peers"), units, analyses, findings, bundle.get("passages"))
     return sources, findings, coverage, analyses
 
 
@@ -307,11 +321,23 @@ def columns(spec):
     return [(key, title, int(width)) for key, title, width in (field.split("|") for field in spec.split(";"))]
 
 
+def blocked_note(note):
+    reason, _, values = note.partition(": ")
+    if reason == "Missing document":
+        return "缺少资料 · " + "、".join(zh.ROLES[v] for v in values.split(", "))
+    tags = {"randomized": "随机化", "blinded": "盲法", "single-arm": "单臂", "benchmark": "基准比较",
+            "nonrandomized-comparison": "非随机比较", "external-control": "外部对照", "dose-escalation": "剂量递增",
+            "dose-expansion": "剂量扩展", "multistage": "多阶段", "multi-cohort": "多队列", "interim": "期中分析",
+            "adaptive": "适应性设计", "bayesian": "贝叶斯设计", "tte": "至事件时间", "event-driven": "事件驱动",
+            "non-inferiority": "非劣效", "multiplicity": "多重性", "estimand": "估计目标", "specialist": "专项设计"}
+    return "设计特征待确认 · " + "、".join(tags[v] for v in values.split(", "))
+
+
 def document_label(doc):
     return f"{doc['title']} (v{doc['version']}, {doc['date']})"
 
 
-def finding_evidence(row, review, docs, sources, checklist):
+def finding_evidence(row, review, docs, sources, checklist, *, localize=False):
     protocol = document_label(docs[review["protocol_id"]])
     parts = [f"{protocol} · {row['locator']}\n{row['evidence']}"]
     if present(row, "other_doc_id"):
@@ -320,7 +346,11 @@ def finding_evidence(row, review, docs, sources, checklist):
     if present(row, "basis_id"):
         basis = {source["id"]: source for source in checklist["basis_register"]}
         source = sources.get(row["basis_id"], basis.get(row["basis_id"]))
-        text = f"{source['title']} · {row['basis_locator']} · {source['status']}"
+        state = source["status"]
+        if localize:
+            state = {"final": "正式发布", "effective": "已生效", "draft": "草案",
+                     "reporting-reference": "报告参考", "review-practice": "审核实践"}.get(state, state)
+        text = f"{source['title']} · {row['basis_locator']} · {state}"
         if source.get("url"):
             text += f"\n{source['url']}"
         parts.append(text)
@@ -350,6 +380,59 @@ def traceability_rows(bundle, docs, sources):
 
 
 def build_workbook(bundle, checklist, review, docs, units, plan, sources, findings, coverage, analyses, *, details=False):
+    if review["checklist_version"] != "0.2.1":
+        opinions = zh.numbers(findings, "意见")
+        parts = zh.numbers(units, "研究部分")
+        analysis_ids = zh.numbers(analyses, "分析")
+        documents = zh.numbers(docs, "资料")
+        overview = [("方案", review["title"]), ("日期", review["date"]), ("范围", zh.SCOPE[review["input_scope"]]),
+                    ("检索", review["retrieval_note"])]
+        overview.extend((parts[u["id"]] + " · " + u["title"], depth.join(u["purpose"], u["structure"], u["comparison"], u["inference"])) for u in units.values())
+        overview.extend((analysis_ids[a["id"]], depth.join(a["title"], a["locator"])) for a in analyses.values())
+        overview.extend((documents[d["id"]] + " · " + zh.ROLES[d["role"]], document_label(d)) for d in docs.values())
+        overview.extend((s["title"], depth.join(s["version"],s["url"],s["locator"],s["relevance"],s["limits"])) for s in sources.values())
+        comments = [(opinions[k], zh.SEVERITY[f["severity"]] if f.get("severity") else "统计师复核", depth.join(f["locator"], f["evidence"]),
+                     f["rationale"], f["comment"],
+                     finding_evidence(f, review, docs, sources, checklist, localize=True), zh.STATUS[f.get("status", "Open")],
+                     depth.join(f.get("author_response"), f.get("reviewer_followup"))) for k,f in findings.items()]
+        extra = []
+        chapter_titles = {item["id"]: item["check_zh"] for item in checklist["items"]}
+        families = {"CH": "章节", "OBJ": "目标", "DES": "设计", "DAT": "数据采集", "N": "样本量",
+                    "ANA": "统计分析", "SAF": "安全性", "DEC": "研究决策", "VER": "版本",
+                    "RND": "随机化", "BLD": "盲法", "SGL": "单臂", "BMK": "基准", "CMP": "对照",
+                    "EXT": "外部数据", "ESC": "剂量递增", "EXP": "剂量扩展", "SEQ": "分阶段设计",
+                    "COH": "队列", "INT": "期中分析", "ADP": "适应性设计", "BAY": "贝叶斯设计",
+                    "TTE": "至事件时间", "EVT": "事件驱动", "NI": "非劣效", "MUL": "多重性",
+                    "EST": "估计目标", "SPC": "专项设计"}
+        checks = {code: families[code.split("-")[0]] + code.split("-")[1] for code in chapter_titles}
+        slots = {"objective-endpoint": "目的与终点", "population": "分析人群", "estimand-ice": "估计目标与伴发事件",
+                 "method": "分析方法", "assumptions": "分析假设", "missing-data": "缺失数据", "sensitivity": "敏感性分析",
+                 "decision-rule": "决策规则", "method-fit": "方法适用性", "time-origin-censoring": "起算时间与删失",
+                 "stage-boundaries": "阶段决策界值", "dose-decision-input": "剂量决策依据"}
+        applied = [dict(unit_id=u, item_id=item["id"], status=state, note=blocked_note(note))
+                   for u,item,state,note in plan if state == "not-assessable"]
+        for r in bundle["analysis_matrix"] + bundle["coverage"] + applied:
+            is_item = "item_id" in r
+            extra.append([checks[r["item_id"]] if is_item else slots[r["slot"]],
+                          parts[r["unit_id"]] if is_item else analysis_ids[r["analysis_id"]],
+                          chapter_titles[r["item_id"]] if is_item else "分析预设",
+                          depth.join(r.get("value"), r.get("locator")), "", "", zh.COVERAGE[r["status"]], r["note"],
+                          ", ".join(opinions[i] for i in r.get("finding_ids", []))])
+        assessments = {"observed": "已记录", "agrees": "一致", "conflict": "存在冲突",
+                       "disclosed-change": "已声明变更", "unresolved": "待核实"}
+        for index, r in enumerate(bundle["crosswalk"], 1):
+            extra.append([f"参数{index:03d}",parts[r["unit_id"]],r["parameter"],depth.join(r["locator"], r["value"]),"",
+                          depth.join(documents.get(r.get("other_doc_id")), r.get("other_locator"), r.get("other_evidence")),
+                          assessments[r["assessment"]],r.get("note"),""])
+
+        def evidence_rows(rows, label):
+            ids = zh.numbers((r["id"] for r in rows), label)
+            return [dict(r, id=ids[r["id"]], scope=analysis_ids.get(r["scope"]) or parts[r["scope"]],
+                         finding_ids=[opinions[i] for i in r.get("finding_ids", [])]) for r in rows]
+
+        return depth.workbook(overview, comments, evidence_rows(bundle["sentences"], "原句"),
+                              evidence_rows(bundle["peers"], "参照"), extra, zh.STATUS.values(),
+                              severity_labels=zh.SEVERITY)
     workbook = Workbook()
     workbook.remove(workbook.active)
 

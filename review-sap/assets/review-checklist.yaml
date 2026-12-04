@@ -1,10 +1,11 @@
 # review-sap checklist
 # Minimum review baseline for external SAPs. Item text is a paraphrased review check,
 # not a quotation of any guideline. See references/checklist-basis.md for sources.
-checklist_version: "1.0.0"
-checklist_date: "2026-11-04"
+checklist_version: "1.2.0"
+checklist_date: "2026-11-25"
 status: draft
 dimensions:
+  MTH: Method and estimand alignment
   STR: Structural completeness
   INT: Internal consistency
   PRO: Consistency with Protocol
@@ -32,6 +33,7 @@ items:
     dimension: STR
     title: Administrative identification
     check: Title, trial identifier or registration number, SAP version and date, and the Protocol version and date the SAP is based on are all stated.
+    check_zh: 列明研究标题、试验标识或登记号、SAP 版本和日期，以及作为依据的研究方案版本和日期。
     basis: [{id: B-GAMBLE2017, locator: "items 1a, 1b, 2, 3"}]
     applies_to: [all]
     requires: [sap]
@@ -40,6 +42,7 @@ items:
     dimension: STR
     title: Revision history
     check: Each SAP version is listed with a change summary, the reason for each change, and when the change was made relative to interim analyses, unblinding, or database lock.
+    check_zh: 逐版说明修改内容、理由，以及修改发生在期中分析、揭盲或数据库锁定之前还是之后。
     basis: [{id: B-GAMBLE2017, locator: "items 4a-4c"}, {id: B-ICHE9, locator: "section 5.1"}]
     applies_to: [all]
     requires: [sap]
@@ -49,6 +52,7 @@ items:
     dimension: STR
     title: Roles and sign-off
     check: Authors, responsible statistician, and clinical lead roles are named and a signature or approval block exists.
+    check_zh: 列出撰写人、负责统计师、临床负责人的职责，并设有签字或批准栏。
     basis: [{id: B-GAMBLE2017, locator: "items 5, 6a-6c"}]
     applies_to: [all]
     requires: [sap]
@@ -57,6 +61,7 @@ items:
     dimension: STR
     title: Objectives stated
     check: Primary and secondary objectives are stated, with hypotheses for confirmatory objectives.
+    check_zh: 列明主要和次要研究目的，并为确证性目的给出假设。
     basis: [{id: B-GAMBLE2017, locator: "items 7, 8"}]
     applies_to: [all]
     requires: [sap]
@@ -65,6 +70,7 @@ items:
     dimension: STR
     title: Design and randomization described
     check: Design type, arms, allocation ratio, randomization method, stratification factors, and blinding are described.
+    check_zh: 说明设计类型、组别、分配比例、随机化方法、分层因素及盲法。
     basis: [{id: B-GAMBLE2017, locator: "items 9, 10"}]
     applies_to: [all]
     requires: [sap]
@@ -74,6 +80,7 @@ items:
     dimension: STR
     title: Sample size summary
     check: Sample size, its key assumptions (effect, variability or event rates, alpha, power, dropout), and the method are summarized or explicitly referenced.
+    check_zh: 概述样本量、计算方法及关键假设（效应、变异程度或事件率、显著性水平、把握度、脱落率），或明确引用出处。
     basis: [{id: B-GAMBLE2017, locator: "item 11"}]
     applies_to: [all]
     requires: [sap]
@@ -82,6 +89,7 @@ items:
     dimension: STR
     title: Hypothesis framework
     check: The testing framework (superiority, non-inferiority, equivalence) is stated, with the margin and its scale where relevant.
+    check_zh: 说明优效、非劣效或等效检验框架，适用时给出界值及其度量尺度。
     basis: [{id: B-GAMBLE2017, locator: "item 12"}]
     applies_to: [rct]
     requires: [sap]
@@ -90,6 +98,7 @@ items:
     dimension: STR
     title: Interim analyses
     check: Number, timing, and purpose of interim analyses, alpha adjustment, and stopping guidelines are given, or the SAP states that none are planned.
+    check_zh: 说明期中分析的次数、时机、目的、显著性水平调整和停止准则，或明确未计划期中分析。
     basis: [{id: B-GAMBLE2017, locator: "items 13a-13c"}]
     applies_to: [all]
     requires: [sap]
@@ -98,6 +107,7 @@ items:
     dimension: STR
     title: Timing of final analysis and assessments
     check: The trigger for the final analysis and the timing of outcome assessments are stated.
+    check_zh: 列明最终分析的触发条件和结局评估时点。
     basis: [{id: B-GAMBLE2017, locator: "items 14, 15"}]
     applies_to: [all]
     requires: [sap]
@@ -106,6 +116,7 @@ items:
     dimension: STR
     title: Significance level, sidedness, and confidence intervals
     check: The significance level, one- or two-sided testing, and the confidence interval level are stated.
+    check_zh: 列明显著性水平、单侧或双侧检验，以及置信区间的置信水平。
     basis: [{id: B-GAMBLE2017, locator: "items 16, 18"}]
     applies_to: [rct]
     requires: [sap]
@@ -114,6 +125,7 @@ items:
     dimension: STR
     title: Multiplicity strategy
     check: The multiplicity approach is described, or the SAP explains why none is needed.
+    check_zh: 说明多重性控制方法，或解释无需控制的理由。
     basis: [{id: B-GAMBLE2017, locator: "item 17"}]
     applies_to: [rct]
     requires: [sap]
@@ -122,6 +134,7 @@ items:
     dimension: STR
     title: Adherence and protocol deviations
     check: Adherence or compliance is defined and its presentation described. Protocol deviation categories and their summary are described.
+    check_zh: 定义依从性并说明如何呈现，列出方案偏离类别及其汇总方式。
     basis: [{id: B-GAMBLE2017, locator: "items 19a-19d"}]
     applies_to: [all]
     requires: [sap]
@@ -130,6 +143,7 @@ items:
     dimension: STR
     title: Analysis populations defined
     check: Each analysis population is defined, together with the analyses that use it.
+    check_zh: 逐一定义分析人群，并列明各人群用于哪些分析。
     basis: [{id: B-GAMBLE2017, locator: "item 20"}]
     applies_to: [all]
     requires: [sap]
@@ -138,6 +152,7 @@ items:
     dimension: STR
     title: Disposition and withdrawal
     check: Screening and eligibility summaries, a participant flow (CONSORT-style), and the levels, timing, and reporting of withdrawal and loss to follow-up are described.
+    check_zh: 说明如何汇总筛选和资格评估、展示受试者流程（如 CONSORT 流程图），以及退出和失访的层级、时间与报告方式。
     basis: [{id: B-GAMBLE2017, locator: "items 21-24c"}]
     applies_to: [all]
     requires: [sap]
@@ -146,6 +161,7 @@ items:
     dimension: STR
     title: Baseline characteristics
     check: Baseline variables to summarize and the descriptive statistics to use are listed.
+    check_zh: 列明需汇总的基线变量及所用描述性统计量。
     basis: [{id: B-GAMBLE2017, locator: "items 25a, 25b"}]
     applies_to: [all]
     requires: [sap]
@@ -154,6 +170,7 @@ items:
     dimension: STR
     title: Outcome definitions
     check: Every endpoint is specified with timing, measurement, units, and any calculation or transformation.
+    check_zh: 对每个终点列明评估时点、测量方法、单位及计算或转换规则。
     basis: [{id: B-GAMBLE2017, locator: "items 26a-26c"}]
     applies_to: [all]
     requires: [sap]
@@ -162,6 +179,7 @@ items:
     dimension: STR
     title: Estimands
     check: The primary estimand (and key secondary estimands, where confirmatory) specifies treatment, population, variable, intercurrent events with their handling strategies, and population-level summary.
+    check_zh: 对主要估计目标及用于确证的关键次要估计目标，列明治疗条件、人群、变量、伴发事件及其处理策略、群体层面汇总方式。
     basis: [{id: B-ICHE9R1, locator: "sections A.3.1-A.3.3"}]
     applies_to: [rct]
     requires: [sap]
@@ -170,6 +188,7 @@ items:
     dimension: STR
     title: Analysis method per endpoint
     check: Each endpoint has an analysis method, an effect measure, and a covariate set.
+    check_zh: 对每个终点列明分析方法、效应度量及协变量。
     basis: [{id: B-GAMBLE2017, locator: "items 27a, 27b"}]
     applies_to: [all]
     requires: [sap]
@@ -178,6 +197,7 @@ items:
     dimension: STR
     title: Assumption checks and fallbacks
     check: How model assumptions will be checked, and the alternative method if they fail, are stated.
+    check_zh: 说明如何检验模型假设，以及假设不成立时采用的替代方法。
     basis: [{id: B-GAMBLE2017, locator: "items 27c, 27d"}]
     applies_to: [all]
     requires: [sap]
@@ -186,6 +206,7 @@ items:
     dimension: STR
     title: Sensitivity and subgroup analyses listed
     check: Sensitivity analyses and subgroup analyses are listed with their purpose.
+    check_zh: 列出敏感性分析、亚组分析及各自目的。
     basis: [{id: B-GAMBLE2017, locator: "items 27e, 27f"}]
     applies_to: [all]
     requires: [sap]
@@ -194,6 +215,7 @@ items:
     dimension: STR
     title: Missing data handling
     check: Missing data handling is described for each analysis that needs it.
+    check_zh: 对每项需要处理缺失数据的分析说明相应规则。
     basis: [{id: B-GAMBLE2017, locator: "item 28"}]
     applies_to: [all]
     requires: [sap]
@@ -202,6 +224,7 @@ items:
     dimension: STR
     title: Safety analyses
     check: Safety and harms analyses are described, including the definitions of treatment-emergent events.
+    check_zh: 说明安全性与危害分析，包括治疗期间出现的事件如何界定。
     basis: [{id: B-GAMBLE2017, locator: "item 30"}]
     applies_to: [all]
     requires: [sap]
@@ -210,6 +233,7 @@ items:
     dimension: STR
     title: Software and references
     check: Statistical software is named, and references are given for non-standard methods and for related documents (data management plan, SOPs).
+    check_zh: 列明统计软件，并提供非标准方法及相关文件（如数据管理计划、标准操作规程）的出处。
     basis: [{id: B-GAMBLE2017, locator: "items 31, 32a-32d"}]
     applies_to: [all]
     requires: [sap]
@@ -218,6 +242,7 @@ items:
     dimension: STR
     title: Changes from Protocol section
     check: The SAP has a section that lists changes from the Protocol-planned analyses, or states that there are none.
+    check_zh: 设专节列明相对方案预设分析的变更，或明确说明无变更。
     basis: [{id: B-ICHE9, locator: "section 5.1"}, {id: B-GAMBLE2017, locator: "item 4b"}]
     applies_to: [all]
     requires: [sap]
@@ -226,6 +251,7 @@ items:
     dimension: STR
     title: Early-phase decision rules
     check: Dose escalation, de-escalation, and skipping rules, cohort size, stopping rules, and the end-of-trial definition are explicit.
+    check_zh: 明确剂量递增、递减和跳级规则、队列大小、停止规则以及试验结束的定义。
     basis: [{id: B-HOMER2022, locator: "design and objectives items (theme-level mapping; item numbers to be confirmed)"}]
     applies_to: [early-phase]
     requires: [sap]
@@ -234,6 +260,7 @@ items:
     dimension: STR
     title: Early-phase model and operating characteristics
     check: For model-based or Bayesian designs, the model, priors, decision thresholds, how model adequacy will be evaluated, and the simulation report on operating characteristics are given or referenced.
+    check_zh: 对基于模型或贝叶斯的设计，给出模型、先验分布、决策阈值、模型适当性的评价方法及设计运行特征的模拟报告，或列明出处。
     basis: [{id: B-HOMER2022, locator: "statistical methods and simulation-report items (theme-level mapping)"}]
     applies_to: [early-phase, bayesian, adaptive]
     requires: [sap]
@@ -242,6 +269,7 @@ items:
     dimension: STR
     title: Early-phase evaluability and DLT definitions
     check: The DLT definition and observation window, the population that is evaluable for DLT, and the rules for replacing participants are stated.
+    check_zh: 列明剂量限制性毒性的定义和观察窗、可评价人群以及受试者替补规则。
     basis: [{id: B-HOMER2022, locator: "population and outcome items (theme-level mapping)"}]
     applies_to: [early-phase]
     requires: [sap]
@@ -252,6 +280,7 @@ items:
     dimension: INT
     title: Objective-endpoint-estimand-analysis chain
     check: Each objective maps to an endpoint, each endpoint to an estimand where one is defined, and each to an analysis, with the same variable, timepoint, and summary measure throughout.
+    check_zh: 逐项核对研究目的、终点、已定义的估计目标及对应分析，确认变量、时点和汇总指标前后一致。
     basis: [{id: B-ICHE9R1, locator: "section A.2"}, {id: B-PRACTICE, locator: "chain review"}]
     applies_to: [all]
     requires: [sap]
@@ -260,6 +289,7 @@ items:
     dimension: INT
     title: Population use
     check: The population named for each analysis exists in the population section and matches the estimand population.
+    check_zh: 各项分析使用的人群已在分析人群章节中定义，并与相应估计目标的人群一致。
     basis: [{id: B-PRACTICE, locator: "population cross-check"}]
     applies_to: [all]
     requires: [sap]
@@ -268,6 +298,7 @@ items:
     dimension: INT
     title: Numeric parameter consistency
     check: Sample size, allocation ratio, alpha, power, margin, dropout rate, and event targets are identical everywhere they appear (synopsis, body, appendices).
+    check_zh: 核对摘要、正文和附录中的样本量、分配比例、显著性水平、把握度、界值、脱落率和目标事件数是否一致。
     basis: [{id: B-PRACTICE, locator: "numeric reconciliation"}]
     applies_to: [all]
     requires: [sap]
@@ -276,6 +307,7 @@ items:
     dimension: INT
     title: Arm, cohort, and treatment labels
     check: Arm, sub-arm, cohort, and treatment names and counts are consistent across sections, tables, and appendices.
+    check_zh: 核对各章节、表格及附录中的组别、亚组别、队列及治疗的名称和数量是否一致。
     basis: [{id: B-PRACTICE, locator: "label reconciliation"}]
     applies_to: [all]
     requires: [sap]
@@ -284,6 +316,7 @@ items:
     dimension: INT
     title: Multiplicity hierarchy matches endpoint list
     check: Every endpoint in the testing hierarchy appears in the endpoint section in the same role and order, and the alpha allocation adds up.
+    check_zh: 检验层级中的每个终点在终点章节中的地位和排序一致，各项分配的显著性水平之和正确。
     basis: [{id: B-PRACTICE, locator: "hierarchy reconciliation"}]
     applies_to: [rct]
     requires: [sap]
@@ -292,6 +325,7 @@ items:
     dimension: INT
     title: Interim and final boundary consistency
     check: The interim timing and the spending function or boundaries agree with the final-analysis significance level stated elsewhere.
+    check_zh: 期中分析时机及显著性水平消耗函数或界值，与其他章节所列最终分析显著性水平相符。
     basis: [{id: B-PRACTICE, locator: "alpha reconciliation"}]
     applies_to: [rct, adaptive]
     requires: [sap]
@@ -300,6 +334,7 @@ items:
     dimension: INT
     title: Timepoint and visit consistency
     check: The primary timepoint, analysis visits, and visit windows are named consistently across endpoint, analysis, and convention sections.
+    check_zh: 终点、分析方法及通用规则各章节对主要时点、分析访视及访视窗的表述一致。
     basis: [{id: B-PRACTICE, locator: "visit reconciliation"}]
     applies_to: [all]
     requires: [sap]
@@ -308,23 +343,26 @@ items:
     dimension: INT
     title: Intercurrent events and data handling
     check: The handling strategy stated for each intercurrent event agrees with the data-use, censoring, and missing-data rules in the analysis sections.
+    check_zh: 每类伴发事件的处理策略与分析章节的数据使用、删失和缺失数据处理规则一致。
     basis: [{id: B-ICHE9R1, locator: "section A.3.2"}]
-    applies_to: [rct]
+    applies_to: [all]
     requires: [sap]
     severity_hint: Major
   - id: INT-09
     dimension: INT
     title: Sensitivity analyses aligned to stated assumptions
     check: Each sensitivity analysis is labelled with the estimand it targets, and the assumption it varies is one that the primary analysis states.
+    check_zh: 每项敏感性分析均注明对应的估计目标，所改变的假设可追溯至主分析的明确假设。
     basis: [{id: B-ICHE9R1, locator: "section A.5.2"}]
-    applies_to: [rct]
+    applies_to: [all]
     requires: [sap]
     severity_hint: Minor
-    notes: Structural check only. Whether the chosen sensitivity method is adequate is methodology and out of scope for v1.
+    notes: Assess stated target and assumption alignment here. Assess method fit under MTH-01, linking a shared finding when appropriate.
   - id: INT-10
     dimension: INT
     title: Stratification and model covariates
     check: Randomization stratification factors and the covariates in the analysis model are either the same or differ for a stated reason.
+    check_zh: 随机化分层因素与模型协变量一致，有差异时已说明理由。
     basis: [{id: B-PRACTICE, locator: "covariate reconciliation"}]
     applies_to: [rct]
     requires: [sap]
@@ -333,6 +371,7 @@ items:
     dimension: INT
     title: Definitions used consistently
     check: Terms such as baseline, study day, treatment-emergent, and on-treatment have one definition that is used the same way throughout.
+    check_zh: 基线、研究日、治疗期间出现的事件和治疗期等术语各有统一定义，并在全文一致使用。
     basis: [{id: B-PRACTICE, locator: "definition reconciliation"}]
     applies_to: [all]
     requires: [sap]
@@ -341,6 +380,7 @@ items:
     dimension: INT
     title: Cross-references and document hygiene
     check: Section, table, and appendix cross-references resolve. The table of contents matches the headings. Abbreviations are defined.
+    check_zh: 章节、表格及附录的交叉引用有效，目录与标题一致，缩略语均有定义。
     basis: [{id: B-PRACTICE, locator: "document hygiene"}]
     applies_to: [all]
     requires: [sap]
@@ -351,6 +391,7 @@ items:
     dimension: PRO
     title: Protocol version alignment
     check: The Protocol version and amendments cited by the SAP are the ones supplied for review, and no later amendment is ignored.
+    check_zh: SAP 引用的方案及其修订版本与本次提供的材料一致，并已纳入后续修订。
     basis: [{id: B-GAMBLE2017, locator: "item 3"}]
     applies_to: [all]
     requires: [sap, protocol]
@@ -359,6 +400,7 @@ items:
     dimension: PRO
     title: Objectives and endpoints
     check: Primary, key secondary, secondary, and exploratory objectives and endpoints match the Protocol in role, definition, and timepoint.
+    check_zh: 主要、关键次要、次要和探索性研究目的及终点的地位、定义和时点与方案一致。
     basis: [{id: B-SPIRIT2025, locator: "objectives and outcomes items"}, {id: B-ICHE9, locator: "section 2.2.2"}]
     applies_to: [all]
     requires: [sap, protocol]
@@ -367,14 +409,16 @@ items:
     dimension: PRO
     title: Estimands and intercurrent events
     check: The estimands and intercurrent-event strategies match the Protocol's, where the Protocol defines them.
+    check_zh: 方案已规定的估计目标及伴发事件处理策略与 SAP 一致。
     basis: [{id: B-ICHE9R1, locator: "section A.6"}, {id: B-ICHM11, locator: "estimands section of template"}]
-    applies_to: [rct]
+    applies_to: [all]
     requires: [sap, protocol]
     severity_hint: Critical
   - id: PRO-04
     dimension: PRO
     title: Analysis populations
     check: The population definitions match the Protocol.
+    check_zh: 各分析人群的定义与方案一致。
     basis: [{id: B-SPIRIT2025, locator: "statistical methods items"}]
     applies_to: [all]
     requires: [sap, protocol]
@@ -383,6 +427,7 @@ items:
     dimension: PRO
     title: Sample size
     check: The sample size and its assumptions match the Protocol.
+    check_zh: 样本量及计算假设与方案一致。
     basis: [{id: B-SPIRIT2025, locator: "sample size item"}]
     applies_to: [all]
     requires: [sap, protocol]
@@ -391,6 +436,7 @@ items:
     dimension: PRO
     title: Design, randomization, and blinding
     check: The design, arms, doses, periods, allocation ratio, stratification factors, and blinding match the Protocol.
+    check_zh: 研究设计、组别、剂量、研究周期、分配比例、分层因素及盲法与方案一致。
     basis: [{id: B-SPIRIT2025, locator: "assignment of interventions items"}]
     applies_to: [all]
     requires: [sap, protocol]
@@ -399,6 +445,7 @@ items:
     dimension: PRO
     title: Primary analysis method
     check: The primary analysis method, effect measure, and key covariates agree with the Protocol's statistical section.
+    check_zh: 主分析方法、效应度量和关键协变量与方案统计章节一致。
     basis: [{id: B-ICHE9, locator: "section 5.1"}]
     applies_to: [all]
     requires: [sap, protocol]
@@ -407,6 +454,7 @@ items:
     dimension: PRO
     title: Multiplicity and alpha
     check: The significance level, sidedness, and multiplicity procedure agree with the Protocol.
+    check_zh: 显著性水平、检验单双侧及多重性控制程序与方案一致。
     basis: [{id: B-ICHE9, locator: "section 5.6"}]
     applies_to: [rct]
     requires: [sap, protocol]
@@ -415,6 +463,7 @@ items:
     dimension: PRO
     title: Interim analyses and monitoring
     check: Interim analyses, DMC roles, and stopping rules agree with the Protocol (and with the DMC charter if one is supplied).
+    check_zh: 期中分析、数据监查委员会职责及停止规则与方案一致，提供委员会章程时也与其核对。
     basis: [{id: B-SPIRIT2025, locator: "interim analyses and data monitoring items"}]
     applies_to: [all]
     requires: [sap, protocol]
@@ -423,6 +472,7 @@ items:
     dimension: PRO
     title: Schedule of assessments
     check: Every analysis visit or timepoint used in the SAP exists in the Protocol schedule of activities.
+    check_zh: SAP 使用的每个分析访视或时点均可在方案访视与评估表中找到。
     basis: [{id: B-SPIRIT2025, locator: "schedule of enrolment, interventions and assessments"}]
     applies_to: [all]
     requires: [sap, protocol]
@@ -431,6 +481,7 @@ items:
     dimension: PRO
     title: Safety definitions
     check: The AE collection period, AESI list, DLT definition, and grading system agree with the Protocol.
+    check_zh: 不良事件收集时段、特别关注不良事件清单、剂量限制性毒性定义及分级体系与方案一致。
     basis: [{id: B-PRACTICE, locator: "safety reconciliation"}]
     applies_to: [all]
     requires: [sap, protocol]
@@ -439,6 +490,7 @@ items:
     dimension: PRO
     title: Differences are declared
     check: Every substantive SAP-versus-Protocol difference found under PRO-02 to PRO-11 is declared and justified in the changes-from-Protocol section, and every declared change is real.
+    check_zh: 逐项核对方案一致性02至方案一致性11发现的实质差异是否已在相对方案变更章节中声明并说明理由，并反向确认每项已声明变更确实存在。
     basis: [{id: B-ICHE9, locator: "section 5.1"}, {id: B-GAMBLE2017, locator: "item 4b"}]
     applies_to: [all]
     requires: [sap, protocol]
@@ -450,6 +502,7 @@ items:
     dimension: PRG
     title: Baseline definition is operational
     check: Baseline is defined at variable level (for example, the last non-missing value before first dose), with rules for same-day assessments, repeats, and missing baseline.
+    check_zh: 按变量定义基线（如首次给药前最后一个非缺失值），说明同日评估、重复测量和基线缺失的处理规则。
     basis: [{id: B-ADAM, locator: "analysis-ready principle"}]
     applies_to: [all]
     requires: [sap]
@@ -458,6 +511,7 @@ items:
     dimension: PRG
     title: Reference dates and study day
     check: The reference date for study day, and whether a Day 0 exists, are defined.
+    check_zh: 定义研究日的参考日期，并明确是否设第 0 天。
     basis: [{id: B-PRACTICE, locator: "derivation conventions"}]
     applies_to: [all]
     requires: [sap]
@@ -466,6 +520,7 @@ items:
     dimension: PRG
     title: Analysis visit windows
     check: Windows are defined without gaps or overlaps, and the SAP states how multiple values in one window are selected and how unscheduled and early-termination visits are mapped.
+    check_zh: 访视窗无空档或重叠，明确同窗多值的选择规则，以及计划外访视和提前终止访视的归窗方式。
     basis: [{id: B-PRACTICE, locator: "derivation conventions"}]
     applies_to: [all]
     requires: [sap]
@@ -474,6 +529,7 @@ items:
     dimension: PRG
     title: Endpoint derivation algorithms
     check: Each derived endpoint has an unambiguous algorithm (formula, units, scoring, handling of partially missing items), so that two programmers would get the same value.
+    check_zh: 对每个衍生终点明确公式、单位、评分及部分条目缺失时的处理，确保不同程序员得到相同结果。
     basis: [{id: B-ADAM, locator: "traceability principle"}, {id: B-GAMBLE2017, locator: "item 26c"}]
     applies_to: [all]
     requires: [sap]
@@ -482,6 +538,7 @@ items:
     dimension: PRG
     title: Time-to-event rules
     check: Event definition, origin date, date of event, censoring rules for each scenario, and the source data for each date are specified.
+    check_zh: 列明事件定义、起算日期、事件日期、各情形的删失规则及每个日期的数据来源。
     basis: [{id: B-PRACTICE, locator: "derivation conventions"}]
     applies_to: [tte]
     requires: [sap]
@@ -490,6 +547,7 @@ items:
     dimension: PRG
     title: Population flags derivable
     check: Each population can be flagged from collected data, for example deviation categories that exclude participants from the per-protocol set, dosing records, or assessability criteria.
+    check_zh: 各分析人群均可依据已采集数据确定，例如按方案集的排除性偏离类别、给药记录或可评价标准。
     basis: [{id: B-ADAM, locator: "traceability principle"}]
     applies_to: [all]
     requires: [sap]
@@ -498,6 +556,7 @@ items:
     dimension: PRG
     title: Treatment-for-analysis rules
     check: Planned and actual treatment assignment rules are given, including mis-randomization and wrong-treatment cases.
+    check_zh: 列明按计划治疗及实际治疗归组的规则，包括随机化错误和给错药的处理。
     basis: [{id: B-PRACTICE, locator: "derivation conventions"}]
     applies_to: [all]
     requires: [sap]
@@ -506,6 +565,7 @@ items:
     dimension: PRG
     title: Partial and missing date imputation
     check: Imputation rules for partial or missing dates (AE onset, concomitant medication, death, progression) are given, together with how imputed dates are flagged.
+    check_zh: 说明不良事件起始、合并用药、死亡、进展等日期部分或完全缺失时的填补规则，以及填补日期的标记方法。
     basis: [{id: B-PRACTICE, locator: "derivation conventions"}]
     applies_to: [all]
     requires: [sap]
@@ -514,6 +574,7 @@ items:
     dimension: PRG
     title: Treatment-emergent and on-treatment periods
     check: The start and end of the treatment-emergent and on-treatment periods are defined, including the window after last dose.
+    check_zh: 定义治疗期间出现事件的判定期及治疗期的起止，包括末次给药后的观察窗。
     basis: [{id: B-PRACTICE, locator: "derivation conventions"}]
     applies_to: [all]
     requires: [sap]
@@ -522,6 +583,7 @@ items:
     dimension: PRG
     title: Model specification complete enough to program
     check: Models list covariates with coding and reference levels, the covariance structure, the degrees-of-freedom method, and the fallback if the model does not converge.
+    check_zh: 明确模型协变量的编码和参照水平、协方差结构、自由度计算方法及模型不收敛时的替代方案。
     basis: [{id: B-PRACTICE, locator: "reproducibility"}]
     applies_to: [all]
     requires: [sap]
@@ -530,6 +592,7 @@ items:
     dimension: PRG
     title: Imputation reproducibility
     check: Multiple imputation or other stochastic methods state the imputation model variables, number of imputations, random seed policy, and combining rules.
+    check_zh: 对多重填补或其他随机方法说明填补模型变量、填补次数、随机种子设置原则及结果合并规则。
     basis: [{id: B-PRACTICE, locator: "reproducibility"}]
     applies_to: [all]
     requires: [sap]
@@ -538,6 +601,7 @@ items:
     dimension: PRG
     title: Dictionaries and grading versions
     check: Coding dictionaries (MedDRA, WHODrug), grading systems (CTCAE or equivalent), and how laboratory units and normal ranges are handled are specified, or a controlling document is referenced.
+    check_zh: 列明编码词典（如 MedDRA、WHODrug）、分级体系（如 CTCAE）、实验室单位和正常范围的处理规则，或引用相应规范。
     basis: [{id: B-PRACTICE, locator: "data standards"}]
     applies_to: [all]
     requires: [sap]
@@ -546,6 +610,7 @@ items:
     dimension: PRG
     title: Presentation conventions
     check: Decimal places, rounding, percentage denominators, the standard summary statistics, and how missing categories are shown are specified.
+    check_zh: 明确小数位数、舍入规则、百分比分母、常用汇总统计量及缺失类别的呈现方式。
     basis: [{id: B-PRACTICE, locator: "TFL conventions"}]
     applies_to: [all]
     requires: [sap]
@@ -553,17 +618,19 @@ items:
   - id: PRG-14
     dimension: PRG
     title: Data are collected for each planned analysis
-    check: Variables needed for the planned analyses, subgroups, and covariates are collected according to the CRF or the Protocol schedule.
+    check: Trace analysis, subgroup and covariate inputs to CRF or external source fields, including derivations. Assess each collected field's analysis use.
+    check_zh: 将分析、亚组和协变量的输入追溯至病例报告表或外部来源字段，包括中间衍生步骤，并核对每个采集字段的分析用途。
     basis: [{id: B-FDA-TCG, locator: "traceability"}]
     applies_to: [all]
     requires: [sap, crf]
-    alternate_requires: [sap, protocol]
+    alternate_collection_roles: [external-spec, collection-spec, iwrs]
     severity_hint: Major
-    notes: Without a CRF, the Protocol schedule of activities can be used instead. Record that substitution in the coverage note.
+    notes: The schedule supports planned timing. Confirm collection against source fields and trace the inputs of derived variables.
   - id: PRG-15
     dimension: PRG
     title: Alignment with TFL shells
     check: Planned outputs in the SAP and the TFL shells or output list correspond (populations, statistics, subgroups).
+    check_zh: 核对 SAP 计划的输出与统计输出样表或输出清单，确认分析人群、统计量及亚组相互对应。
     basis: [{id: B-PRACTICE, locator: "TFL conventions"}]
     applies_to: [all]
     requires: [sap, tfl_shells]
@@ -572,7 +639,18 @@ items:
     dimension: PRG
     title: Special data values
     check: The SAP states how retests, duplicate records, values below or above quantification limits, and character results are handled.
+    check_zh: 说明复测、重复记录、低于或高于定量限的数值，以及字符型结果的处理方式。
     basis: [{id: B-PRACTICE, locator: "derivation conventions"}]
     applies_to: [all]
     requires: [sap]
     severity_hint: Minor
+
+  - id: MTH-01
+    dimension: MTH
+    title: Method fit by analysis
+    check: Compare the target with the population, intercurrent events, collection, estimator, assumptions and interpretation for each treatment effect or decision.
+    check_zh: 对每项治疗效应或决策，核对目标与分析人群、伴发事件、数据采集、估计方法、假设及结果解释是否匹配。
+    basis: [{id: B-ICHE9R1, locator: "A.3 to A.5"}]
+    applies_to: [all]
+    requires: [sap]
+    severity_hint: Major

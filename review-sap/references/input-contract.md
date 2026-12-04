@@ -5,10 +5,10 @@
 | Role | Required | Used by | If missing |
 |------|----------|---------|------------|
 | `sap` | Yes | All dimensions | Stop: nothing to review |
-| `protocol` | For PRO | PRO-01 to PRO-12, PRG-14 fallback | Mark every PRO item `not-assessable`; still run STR, INT, PRG |
-| `protocol-amendment` | When any exist | PRO-01 and all PRO items | Mark PRO-01 a finding if the SAP cites an amendment that was not supplied; otherwise note it as a limitation |
+| `protocol` | For PRO | PRO-01 to PRO-12 | Mark every PRO item `not-assessable`; still run STR, INT, PRG |
+| `protocol-amendment` | When any exist | PRO-01 and all PRO items | Identify the missing amendment and record its implementation as unassessed |
 | `tfl_shells` | No | PRG-15, INT-04 | Mark PRG-15 `not-assessable` |
-| `crf` | No | PRG-14 | Use the Protocol schedule of activities and note the substitution; if there is no Protocol either, mark PRG-14 `not-assessable` |
+| `crf` | No | PRG-14 | Use applicable external collection specifications. Without field evidence mark PRG-14 `not-assessable` |
 | `dmc_charter` | No | PRO-09 | Review PRO-09 against the Protocol only |
 | `sponsor_sop` | No | STR administrative items | Use the generic checklist |
 | `prior_sap` | No | STR-02 (change verification) | Review the revision history as stated |
@@ -29,7 +29,7 @@ Derive the design tags from the documents. Do not ask for them unless the docume
 
 - `rct`: randomized comparison between arms.
 - `early-phase`: phase I or I/II, dose finding, or first-in-human.
-- `tte`: any time-to-event primary or key secondary endpoint.
+- `tte`: any time-to-event endpoint or analysis, including primary, key secondary, other secondary, exploratory and safety analyses. Assess PRG-05 for each applicable analysis.
 - `non-inferiority`: an NI or equivalence hypothesis.
 - `adaptive`: pre-planned adaptations (sample size re-estimation, arm dropping, seamless phases).
 - `bayesian`: Bayesian inference or decision rules.
@@ -49,7 +49,7 @@ Otherwise, start, and record gaps as `not-assessable` coverage with the missing 
 
 ## Language
 
-Write findings in the language the user writes in. Keep SAP and Protocol excerpts in their original language. Excel headers are bilingual.
+Write findings in the language the user writes in. Keep SAP and Protocol excerpts in their original language. See [跨文件审核](cross-document-review.md) for document roles and source scopes.
 
 ## Confidentiality
 

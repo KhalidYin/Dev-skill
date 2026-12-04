@@ -8,7 +8,7 @@ Use UTF-8 JSON. Start with the review metadata, documents, review units and anal
     "title": "Protocol statistical review",
     "date": "2026-11-04",
     "protocol_id": "DOC-01",
-    "checklist_version": "0.2.1",
+    "checklist_version": "0.3.0",
     "input_scope": "full",
     "retrieval_status": "limited",
     "retrieval_note": "Official guidance consulted. No directly comparable public protocol located."
@@ -65,8 +65,6 @@ This example is the intake for `plan`. Add crosswalk, chapter and other coverage
 - **Findings.** Provide `id`, `unit_id`, `item_ids` (list), `type`, `severity`, `confidence`, `locator`, `evidence`, author-facing `comment` and `rationale`. Include `analysis_ids` (list) for affected matrix analyses. Types are `error`, `inconsistency`, `omission`, `ambiguity`, `method-mismatch` and `statistician-review`. Severity is `Critical`, `Major`, `Minor`, or `Editorial`. Leave it empty for `statistician-review`, which may omit checklist links for questions outside the packaged checks. Confidence is `high`, `medium`, or `low`. A material ambiguity requires `reading_a` and `reading_b`. For a Critical, error or inconsistency include `other_doc_id`, `other_locator` and `other_evidence`. A method mismatch needs comparator evidence or a precise applicable external basis. For an external basis include `basis_id` and `basis_locator`. A precedent cannot serve as finding basis. `status` defaults to Open. `author_response` and `reviewer_followup` are optional.
 - **Coverage.** For each routed `review` pair provide `unit_id`, `item_id`, `status`, `note`, optional `locator`, and `finding_ids` (list). Pass and SAP detail require a locator. Links are present exactly when the status is `finding` and must match the finding's unit and checklist IDs. Give an explanatory reason for `not-assessable` and `not-applicable`.
 
-## Fixed workbook
+## Sentence and peer records
 
-The four tabs are `Overview` (version, scope, coverage and live status totals), `Comments` (nine columns for reading, evidence and tracking), `Coverage` (filter the chapter, statistical and cross-check layers), and `Analysis Matrix` (slot-level assessments). The comments include source titles, locators, evidence text and the URL for any cited external basis. The builder preserves excerpts as text and refuses to overwrite a workbook. Use `build --details` for one optional `Traceability` tab with cross-file comparisons and retrieved sources. Extend review topics and design-specific matrix slots through the YAML checklist while keeping the four core tab schemas fixed.
-
-Bundles from checklist 0.1.0 require reassessment against the 0.2.0 chapter and matrix checks. Use the original workbook for its recorded review snapshot.
+Complete [semantic-review.md](semantic-review.md) before check/build. The four sheets are 审核概览、审阅意见、原句与全文对照、同类研究对照. The Chinese template uses 意见001-style references across sheets and 待处理、已回复、已关闭 for tracking. Use the displayed IDs in responses and reviewer-authored cross-references. Keep original titles, quotations, variables and locators for traceability. Use suggestion for a study-specific optimization with Minor or Editorial priority. Checklist 0.2.1 bundles retain their original workbook and optional details. Use 0.3.0 for new reviews.

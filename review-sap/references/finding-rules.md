@@ -9,7 +9,7 @@
 | `omission` | Content required by a checklist item is absent |
 | `ambiguity` | The content exists but allows more than one reasonable implementation |
 | `suggestion` | An improvement that no checklist item or source requires. Never ranked above Minor |
-| `out-of-scope-observation` | A methodological concern outside v1 scope. Severity is `n/a`. Kept so it is not lost |
+| `out-of-scope-observation` | A legacy observation from a 1.0.0 review. Severity is `n/a`. Kept so it is not lost |
 
 ## Severity
 
@@ -59,4 +59,4 @@ Each finding must carry:
 4. Does every Critical have both locators and `high` or `medium` confidence?
 5. Did I mark items `pass` without looking? Every pass needs a location in its note.
 6. Did I separate disclosure from consistency? A justified, disclosed change can satisfy PRO-12 and still warrant a finding under the affected PRO item. A supplementary analysis that preserves the planned analysis can satisfy both checks.
-7. Did any methodology judgment slip into a ranked finding? Move it to `out-of-scope-observation`.
+7. Link method mismatches to MTH-01, the stated target and comparator evidence. Distinguish justified design differences and optional alternatives.

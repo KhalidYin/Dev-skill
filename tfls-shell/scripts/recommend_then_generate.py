@@ -27,6 +27,10 @@ def _bootstrap_repo_imports() -> None:
         from importlib.util import find_spec
 
         if find_spec("tflshell") is None:
+            pinned_src = Path.home() / ".codex" / "dependencies" / "tflshell-8d85a417" / "src"
+            if (pinned_src / "tflshell" / "data" / "domain_registry.json").is_file():
+                sys.path.insert(0, str(pinned_src))
+        if find_spec("tflshell") is None:
             raise RuntimeError(
                 "缺少 tflshell Product 依赖；请按 Skill references/integration.md 安装上游 Product。"
             )

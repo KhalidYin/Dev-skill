@@ -9,16 +9,17 @@ Produce this only after the user explicitly confirms they want it. Agreeing that
 
 ## Ask before running
 
-Settle two choices with the user, using defaults when they do not answer:
+Settle choices with the user, using defaults when they do not answer:
 
 1. Minimum severity to comment. Default: all ranked findings (`Editorial`).
-2. Comment author label. Default: `SAP Review (AI-assisted)`.
+2. Comment author label and initials. Default: `Khalid Yin` (`KY`).
+3. Comment style. Default: `sponsor` (natural external prose combining issue, rationale, and recommendation without machine tags). Use `--style structured` only when internal machine-tagged audit comments are requested.
 
 ## Run
 
 ```bash
 python scripts/annotate_docx.py --run-dir RUN --sap SAP.docx \
-  --out SAP_reviewed.docx --confirmed [--min-severity Major]
+  --out SAP_reviewed.docx --confirmed [--min-severity Major] [--author "Khalid Yin"] [--initials KY] [--style sponsor]
 ```
 
 The script:

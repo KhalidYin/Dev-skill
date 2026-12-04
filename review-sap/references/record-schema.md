@@ -12,10 +12,11 @@ Stage one JSON object per `add` call. The builder validates each record when it 
   "review_date": "2026-11-03",
   "reviewer": "AI-assisted draft (requires statistician review)",
   "design_tags": ["rct", "tte"],
-  "dimensions_in_scope": ["STR", "INT", "PRO", "PRG"],
-  "checklist_version": "1.0.0",
+  "dimensions_in_scope": ["STR", "INT", "PRO", "PRG", "MTH"],
+  "analysis_ids": ["A1"],
+  "checklist_version": "1.2.0",
   "language": "zh",
-  "limitations": ["No CRF supplied; PRG-14 assessed against Protocol SoA"]
+  "limitations": ["Collection specifications unavailable; field support unassessed"]
 }
 ```
 
@@ -59,8 +60,8 @@ Stage one JSON object per `add` call. The builder validates each record when it 
 }
 ```
 
-- `dimension`: `STR`, `INT`, `PRO`, `PRG`, or `MTH`. Use `MTH` only with `out-of-scope-observation`.
-- `type`: `error`, `inconsistency`, `omission`, `ambiguity`, `suggestion`, `out-of-scope-observation`.
+- `dimension`: `STR`, `INT`, `PRO`, `PRG`, or `MTH`. Use MTH-01 for ranked method-fit findings, with comparator evidence for method-mismatch.
+- `type`: `error`, `inconsistency`, `omission`, `ambiguity`, `method-mismatch`, `suggestion`, `out-of-scope-observation`.
 - `severity`: `Critical`, `Major`, `Minor`, `Editorial`, `n/a`. Use `n/a` only for `out-of-scope-observation`. A `suggestion` is `Minor` or `Editorial`.
 - `confidence`: `high`, `medium`, `low`. A `low` finding cannot be `Critical`.
 - `verification`: `self`, `independent-confirmed`, `independent-disputed`.
@@ -84,3 +85,11 @@ Stage one JSON object per `add` call. The builder validates each record when it 
 4. For each finding, every listed checklist item has coverage status `finding` that includes this finding ID. Each finding linked from coverage lists the same checklist item. Every finding ID listed in coverage or the crosswalk is defined.
 5. Every non-`MTH` finding is referenced by at least one coverage record.
 6. Every ID is unique within its type.
+
+For current reviews stage passage, sentence and peer records as specified in [semantic-review.md](semantic-review.md). Use method-mismatch for a demonstrated mismatch. Historical 1.0.0 records retain their original workbook layout.
+
+INT-08 and INT-09 are also routed for nonrandomized designs in 1.1.0. Where the objective invokes no relevant treatment-effect or sensitivity analysis, document the specific applicability decision.
+
+For 1.2.0, peer records are optional supporting evidence for opinions. A finding may specify report_module and report_scope as described in [report-output.md](report-output.md). judgment is required. peer_note is optional context about source availability or applicability. Linked peer records supply the actual references shown alongside the opinion.
+
+See [跨文件审核](cross-document-review.md) for the new inventory, comparison, finding and document fields. PRO-03 applies across designs.

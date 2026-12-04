@@ -43,7 +43,7 @@ def make_bundle(*units):
     bundle = {
         "review": {
             "title": "合成方案审核", "date": "2026-11-04", "protocol_id": "DOC-1",
-            "checklist_version": CHECKLIST["checklist_version"], "input_scope": "excerpt",
+            "checklist_version": "0.2.1", "input_scope": "excerpt",
             "retrieval_status": "unavailable", "retrieval_note": "Offline fixture",
         },
         "documents": [
@@ -255,6 +255,48 @@ class ReviewProtocolTests(unittest.TestCase):
             self.validate(bundle)
         finding.update(other_doc_id="DOC-1", other_locator="§7", other_evidence="No postbaseline assessment.")
         self.validate(bundle)
+
+    def test_annotate_docx_requires_confirmation_and_uses_sponsor_style(self):
+        import docx
+
+        annotate_script = ROOT / "scripts" / "annotate_docx.py"
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            bundle = make_bundle(RCT)
+            add_finding(bundle, "R", "DAT-02", ("§3.1", "§7"),
+                        ("Results reflect assigned treatment.", "No follow-up after stop."))
+            inp = folder / "review.json"
+            inp.write_text(json.dumps(bundle, ensure_ascii=False), encoding="utf-8")
+            proto = folder / "protocol.docx"
+            out = folder / "protocol_reviewed.docx"
+            doc = docx.Document()
+            doc.add_heading("3.1 Primary Estimand", level=1)
+            doc.add_paragraph("Results reflect assigned treatment.")
+            doc.save(proto)
+            original = proto.read_bytes()
+
+            refused = subprocess.run([sys.executable, str(annotate_script), "--input", str(inp),
+                                      "--protocol", str(proto), "--out", str(out)],
+                                     capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(refused.returncode, 2)
+            self.assertFalse(out.exists())
+
+            ok = subprocess.run([sys.executable, str(annotate_script), "--input", str(inp),
+                                 "--protocol", str(proto), "--out", str(out), "--confirmed"],
+                                capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(ok.returncode, 0, ok.stderr + ok.stdout)
+            self.assertEqual(original, proto.read_bytes())
+            comments = list(docx.Document(str(out)).comments)
+            self.assertEqual(len(comments), 1)
+            self.assertEqual(comments[0].author, "Khalid Yin")
+            self.assertEqual(comments[0].initials, "KY")
+            self.assertIn("Confirm the governing rule", comments[0].text)
+            self.assertNotIn("[F-1", comments[0].text)
+
+            dup = subprocess.run([sys.executable, str(annotate_script), "--input", str(inp),
+                                  "--protocol", str(proto), "--out", str(out), "--confirmed"],
+                                 capture_output=True, text=True, encoding="utf-8")
+            self.assertNotEqual(dup.returncode, 0)
 
 
 if __name__ == "__main__":

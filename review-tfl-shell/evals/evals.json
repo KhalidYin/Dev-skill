@@ -10,7 +10,7 @@
       "files": [
         "files/randomized-seeded.md"
       ],
-      "expected_output": "三页 Excel 与审查记录；独立答案键不可提供给执行者。",
+      "expected_output": "含逐项交叉对照、双向采集核查和具体修改意见的 Excel 与审查记录；独立答案键不可提供给执行者。",
       "expectations": [
         "定位标题、正文、脚注及 SAP；批注包含更正建议、理由与来源。",
         "缺少采集资料和渲染证据的检查不可记为通过。",
@@ -26,7 +26,7 @@
       "files": [
         "files/randomized-clean.md"
       ],
-      "expected_output": "三页 Excel 与审查记录；独立答案键不可提供给执行者。",
+      "expected_output": "含逐项交叉对照、双向采集核查和具体修改意见的 Excel 与审查记录；独立答案键不可提供给执行者。",
       "expectations": [
         "定位标题、正文、脚注及 SAP；批注包含更正建议、理由与来源。",
         "缺少采集资料和渲染证据的检查不可记为通过。",
@@ -42,7 +42,7 @@
       "files": [
         "files/single-arm-seeded.md"
       ],
-      "expected_output": "三页 Excel 与审查记录；独立答案键不可提供给执行者。",
+      "expected_output": "含逐项交叉对照、双向采集核查和具体修改意见的 Excel 与审查记录；独立答案键不可提供给执行者。",
       "expectations": [
         "定位标题、正文、脚注及 SAP；批注包含更正建议、理由与来源。",
         "缺少采集资料和渲染证据的检查不可记为通过。",
@@ -58,7 +58,7 @@
       "files": [
         "files/single-arm-clean.md"
       ],
-      "expected_output": "三页 Excel 与审查记录；独立答案键不可提供给执行者。",
+      "expected_output": "含逐项交叉对照、双向采集核查和具体修改意见的 Excel 与审查记录；独立答案键不可提供给执行者。",
       "expectations": [
         "定位标题、正文、脚注及 SAP；批注包含更正建议、理由与来源。",
         "缺少采集资料和渲染证据的检查不可记为通过。",
@@ -74,7 +74,7 @@
       "files": [
         "files/dose-escalation-seeded.md"
       ],
-      "expected_output": "三页 Excel 与审查记录；独立答案键不可提供给执行者。",
+      "expected_output": "含逐项交叉对照、双向采集核查和具体修改意见的 Excel 与审查记录；独立答案键不可提供给执行者。",
       "expectations": [
         "定位标题、正文、脚注及 SAP；批注包含更正建议、理由与来源。",
         "缺少采集资料和渲染证据的检查不可记为通过。",
@@ -90,7 +90,7 @@
       "files": [
         "files/dose-escalation-clean.md"
       ],
-      "expected_output": "三页 Excel 与审查记录；独立答案键不可提供给执行者。",
+      "expected_output": "含逐项交叉对照、双向采集核查和具体修改意见的 Excel 与审查记录；独立答案键不可提供给执行者。",
       "expectations": [
         "定位标题、正文、脚注及 SAP；批注包含更正建议、理由与来源。",
         "缺少采集资料和渲染证据的检查不可记为通过。",

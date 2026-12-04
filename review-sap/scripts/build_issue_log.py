@@ -6,15 +6,17 @@ cross-references only. It never changes the meaning of a finding or decides
 whether a SAP is acceptable.
 
 Usage:
-  build_issue_log.py add   --run-dir RUN --type TYPE --json '{...}'
-  build_issue_log.py add   --run-dir RUN --type TYPE --json-file record.json
-  build_issue_log.py check --run-dir RUN
-  build_issue_log.py build --run-dir RUN --out issue-log.xlsx
+  build_issue_log.py add           --run-dir RUN --type TYPE --json '{...}'
+  build_issue_log.py add           --run-dir RUN --type TYPE --json-file record.json
+  build_issue_log.py import-bundle --run-dir RUN --input bundle.json
+  build_issue_log.py check         --run-dir RUN
+  build_issue_log.py build         --run-dir RUN --out issue-log.xlsx
 """
 
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import re
 import sys
@@ -23,17 +25,22 @@ from pathlib import Path
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import review_depth as depth
+import reconcile as rc
+import report_layout
+
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 CHECKLIST_PATH = SKILL_ROOT / "assets" / "review-checklist.yaml"
 STAGING_NAME = "review-records.jsonl"
 MAX_RECORD_BYTES = 64 * 1024
 
-DIMENSIONS = ["STR", "INT", "PRO", "PRG"]
-FINDING_DIMENSIONS = DIMENSIONS + ["MTH"]
-DOC_ROLES = ["sap", "protocol", "protocol-amendment", "tfl_shells", "crf",
+DIMENSIONS = ["STR", "INT", "PRO", "PRG", "MTH"]
+FINDING_DIMENSIONS = DIMENSIONS.copy()
+DOC_ROLES = list(rc.EXTRA_ROLES) + ["sap", "protocol", "protocol-amendment", "tfl_shells", "crf",
              "dmc_charter", "sponsor_sop", "prior_sap", "other"]
 MATCH_VALUES = ["match", "mismatch", "sap-only", "protocol-only", "declared-change", "unclear"]
-FINDING_TYPES = ["error", "inconsistency", "omission", "ambiguity", "suggestion",
+FINDING_TYPES = ["error", "inconsistency", "omission", "ambiguity", "suggestion", "method-mismatch",
                  "out-of-scope-observation"]
 SEVERITIES = ["Critical", "Major", "Minor", "Editorial", "n/a"]
 CONFIDENCE = ["high", "medium", "low"]
@@ -53,11 +60,15 @@ SCHEMAS = {
         "dimensions_in_scope": ("list", True),
         "checklist_version": ("str", True),
         "language": ("str", True),
+        "unit_ids": ("list", False),
+        "analysis_ids": ("list", False),
         "limitations": ("list", False),
     },
     "document": {
         "document_id": (r"id:^DOC-\d{2}$", True),
         "role": ("enum:DOC_ROLES", True),
+        "scope": ("str", False),
+        "inventory_gap": ("str", False),
         "title": ("str", True),
         "version": ("str", True),
         "date": ("str", False),
@@ -87,6 +98,10 @@ SCHEMAS = {
         "comparator_locator": ("str", False),
         "comparator_excerpt": ("str", False),
         "issue": ("str", True),
+        "judgment": ("str", False),
+        "peer_note": ("str", False),
+        "report_module": ("str", False),
+        "report_scope": ("str", False),
         "recommendation": ("str", True),
         "rationale": ("str", True),
         "confidence": ("enum:CONFIDENCE", True),
@@ -104,6 +119,22 @@ ID_FIELD = {"review": "review_id", "document": "document_id", "crosswalk": "row_
 ENUMS = {"DOC_ROLES": DOC_ROLES, "MATCH_VALUES": MATCH_VALUES, "FINDING_TYPES": FINDING_TYPES,
          "SEVERITIES": SEVERITIES, "CONFIDENCE": CONFIDENCE, "VERIFICATION": VERIFICATION,
          "COVERAGE_STATUS": COVERAGE_STATUS, "FINDING_DIMENSIONS": FINDING_DIMENSIONS}
+
+
+for name, required, optional in [
+    ("inventory", rc.NODE_FIELDS, ["data_use","target","destination"]),
+    ("comparison", rc.ROW_FIELDS, ["left","right","searched","searched_doc","destination"]),
+    ("passage", ["id","locator","text"], []),
+    ("sentence", depth.SENTENCE_FIELDS, ["reading_a", "reading_b","passage_id","term","synopsis","synopsis_locator"]),
+    ("peer", depth.PEER_FIELDS, ["study","version","source","locator","setting","fit","search"]),
+]:
+    SCHEMAS[name] = {key: ("str", True) for key in required}
+    SCHEMAS[name].update({key: ("str", False) for key in optional})
+    SCHEMAS[name]["finding_ids"] = ("list", False)
+    ID_FIELD[name] = "id"
+
+
+SCHEMAS["inventory"]["attribute_gaps"] = ("records", False)
 
 
 class RecordError(ValueError):
@@ -148,6 +179,12 @@ def normalize_record(record_type: str, value: object, checklist: dict) -> dict:
     out: dict = {}
     for field, (kind, required) in schema.items():
         raw = value.get(field)
+        if kind == "records":
+            entries = [] if raw is None else raw
+            if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):
+                raise RecordError(f"{record_type}.{field} must be a list of records.")
+            out[field] = entries
+            continue
         if kind == "list":
             if raw is None:
                 raw = []
@@ -191,7 +228,7 @@ def _validate_semantics(record_type: str, rec: dict, checklist: dict) -> None:
         bad_dims = [d for d in rec["dimensions_in_scope"] if d not in DIMENSIONS]
         if bad_dims:
             raise RecordError(f"review.dimensions_in_scope has unknown dimensions {bad_dims}.")
-        if rec["checklist_version"] != str(checklist["checklist_version"]):
+        if rec["checklist_version"] not in {str(checklist["checklist_version"]), "1.1.0", "1.0.0"}:
             raise RecordError(
                 f"review.checklist_version {rec['checklist_version']} != packaged "
                 f"{checklist['checklist_version']}.")
@@ -211,8 +248,8 @@ def _validate_semantics(record_type: str, rec: dict, checklist: dict) -> None:
                 raise RecordError("out-of-scope-observation needs severity n/a, dimension MTH, "
                                   "and checklist_items [].")
         else:
-            if sev == "n/a" or rec["dimension"] == "MTH":
-                raise RecordError("Only out-of-scope-observation may use severity n/a or dimension MTH.")
+            if sev == "n/a" or (rec["dimension"] == "MTH" and "MTH-01" not in rec["checklist_items"]):
+                raise RecordError("Ranked methodology findings require MTH-01 and a severity.")
             if not rec["checklist_items"]:
                 raise RecordError("finding.checklist_items must not be empty.")
             unknown = [i for i in rec["checklist_items"] if i not in checklist["by_id"]]
@@ -222,7 +259,7 @@ def _validate_semantics(record_type: str, rec: dict, checklist: dict) -> None:
             raise RecordError("A suggestion can only be Minor or Editorial.")
         if rec["confidence"] == "low" and sev == "Critical":
             raise RecordError("A low-confidence finding cannot be Critical.")
-        needs_comparator = (sev == "Critical" or ftype in ("error", "inconsistency")
+        needs_comparator = (sev == "Critical" or ftype in ("error", "inconsistency", "method-mismatch")
                             or rec["dimension"] == "PRO")
         if needs_comparator:
             missing = [f for f in ("comparator_source", "comparator_locator", "comparator_excerpt")
@@ -260,11 +297,100 @@ def append_record(run_dir: Path, record_type: str, raw_json: str,
     return rec
 
 
+BUNDLE_ALIASES = {
+    "review": "review",
+    "document": "document", "documents": "document",
+    "crosswalk": "crosswalk", "crosswalks": "crosswalk",
+    "finding": "finding", "findings": "finding",
+    "coverage": "coverage", "coverages": "coverage",
+    "passage": "passage", "passages": "passage",
+    "sentence": "sentence", "sentences": "sentence",
+    "peer": "peer", "peers": "peer",
+    "inventory": "inventory",
+    "comparison": "comparison", "comparisons": "comparison",
+}
+
+
+def import_bundle(run_dir: Path, bundle_path: Path,
+                  checklist: dict | None = None) -> dict[str, int]:
+    """Validate an entire JSON bundle atomically and append all records to staging."""
+    checklist = checklist or load_checklist()
+    try:
+        payload = json.loads(bundle_path.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RecordError(f"Could not read bundle JSON: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise RecordError("Bundle must be a JSON object mapping record types to objects/lists.")
+
+    unknown = sorted(k for k in payload if k not in BUNDLE_ALIASES)
+    if unknown:
+        raise RecordError(f"Unknown bundle key(s) {unknown}.")
+
+    existing = read_staged(run_dir)
+    seen: dict[str, set[str]] = {t: set() for t in SCHEMAS}
+    has_review = False
+    for r in existing:
+        rtype = r.get("_type")
+        if rtype == "review":
+            has_review = True
+        if rtype in seen:
+            seen[rtype].add(r.get(ID_FIELD[rtype], ""))
+
+    staged_rows: list[dict] = []
+    counts: dict[str, int] = {}
+    for key, raw_items in payload.items():
+        record_type = BUNDLE_ALIASES[key]
+        if record_type == "review" and isinstance(raw_items, dict):
+            entries = [raw_items]
+        elif isinstance(raw_items, list):
+            entries = raw_items
+        else:
+            raise RecordError(f"Bundle key '{key}' must be a list of records (or an object for 'review').")
+        for idx, item in enumerate(entries, 1):
+            raw_json = json.dumps(item, ensure_ascii=False)
+            if len(raw_json.encode("utf-8")) > MAX_RECORD_BYTES:
+                raise RecordError(f"{key}[{idx}] exceeds {MAX_RECORD_BYTES} bytes; split the content.")
+            try:
+                rec = normalize_record(record_type, item, checklist)
+            except RecordError as exc:
+                raise RecordError(f"{key}[{idx}]: {exc}") from exc
+            if record_type == "review":
+                if has_review:
+                    raise RecordError("A review record is already staged or duplicated in the bundle.")
+                has_review = True
+            rid = rec[ID_FIELD[record_type]]
+            if rid in seen[record_type]:
+                raise RecordError(f"Duplicate {record_type} id '{rid}'.")
+            seen[record_type].add(rid)
+            staged_rows.append({"_type": record_type, **rec})
+            counts[record_type] = counts.get(record_type, 0) + 1
+
+    if not staged_rows:
+        raise RecordError("Bundle contains no records.")
+
+    run_dir.mkdir(parents=True, exist_ok=True)
+    with staging_path(run_dir).open("a", encoding="utf-8") as fh:
+        for row in staged_rows:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    return counts
+
+
 def applicable_items(checklist: dict, review: dict) -> list[dict]:
     tags = set(review["design_tags"]) | {"all"}
     scope = set(review["dimensions_in_scope"])
-    return [i for i in checklist["items"]
-            if i["dimension"] in scope and tags & set(i["applies_to"])]
+    version = review["checklist_version"]
+    applicable = []
+    for item in checklist["items"]:
+        if item["dimension"] not in scope:
+            continue
+        design_tags = set(item["applies_to"])
+        if item["id"] == "PRO-03" and version != "1.2.0":
+            design_tags = {"rct"}
+        if version == "1.0.0" and item["id"] in {"INT-08", "INT-09"}:
+            design_tags = {"rct"}
+        if tags & design_tags:
+            applicable.append(item)
+    return applicable
 
 
 def check_records(records: list[dict], checklist: dict) -> tuple[list[str], dict]:
@@ -306,7 +432,12 @@ def check_records(records: list[dict], checklist: dict) -> tuple[list[str], dict
             errors.append(f"{item_id} is not applicable to this review but has status {c['status']}.")
         if c["status"] in ("pass", "finding"):
             has_required = set(item["requires"]) <= roles
-            has_alternate = set(item.get("alternate_requires", ["__none__"])) <= roles
+            has_alternate = False
+            if item_id == "PRG-14":
+                if review["checklist_version"] == "1.2.0":
+                    has_alternate = bool(roles.intersection(item["alternate_collection_roles"]))
+                else:
+                    has_alternate = {"sap", "protocol"} <= roles
             if not (has_required or has_alternate):
                 missing = sorted(set(item["requires"]) - roles)
                 errors.append(f"{item_id} needs {missing} but is marked {c['status']}; "
@@ -334,12 +465,69 @@ def check_records(records: list[dict], checklist: dict) -> tuple[list[str], dict
         for fid in x["finding_ids"]:
             if fid not in findings:
                 errors.append(f"crosswalk {x['row_id']} references undefined finding {fid}.")
+    if review["checklist_version"] in {"1.1.0","1.2.0"}:
+        try:
+            analysis_ids = review.get("analysis_ids", [])
+            if not analysis_ids or len(set(analysis_ids)) != len(analysis_ids) or "研究" in analysis_ids:
+                raise ValueError("SAP review requires distinct analysis_ids (use a scoped unidentified analysis for an excerpt)")
+            if "MTH" not in review["dimensions_in_scope"]:
+                raise ValueError("Current SAP review requires MTH coverage")
+            units = review.get("unit_ids") or ["研究"]
+            if len(set(units)) != len(units) or set(units) & set(analysis_ids):
+                raise ValueError("unit_ids and analysis_ids require distinct identifiers")
+            depth.validate_depth(grouped["sentence"], grouped["peer"], units, analysis_ids, findings,
+                                 grouped["passage"], require_peer_coverage=review["checklist_version"] != "1.2.0")
+            if review["checklist_version"]=="1.2.0":
+                for f in findings.values():
+                    rc.required(f, ["judgment"])
+                report_layout.validate_presentation(findings, grouped["sentence"], grouped["peer"], units + analysis_ids)
+                rc.validate(grouped["inventory"],grouped["comparison"],docs,findings,"sap",analysis_ids)
+                if coverage.get("PRG-14",{}).get("status")=="pass":
+                    rc.require_field_support(grouped["inventory"],grouped["comparison"],"sap")
+
+        except ValueError as exc:
+            errors.append(str(exc))
     return errors, grouped
 
 
 # ---------------------------------------------------------------- workbook
 
 def build_workbook(grouped: dict, checklist: dict, out_path: Path) -> None:
+    review = grouped["review"][0]
+    if review["checklist_version"] == "1.2.0":
+        wb, _ = report_layout.build(grouped, checklist, TRACKING_STATUS)
+        with io.BytesIO() as buf:
+            wb.save(buf)
+            with out_path.open("xb") as target:
+                target.write(buf.getbuffer())
+        return
+    if review["checklist_version"] == "1.1.0":
+        docs = {d["document_id"]: d for d in grouped["document"]}
+        overview = [("SAP",review["title"]),("日期",review["review_date"]),("研究设计",", ".join(review["design_tags"])),
+                    ("材料范围",depth.join(*review["limitations"]))]
+        overview.extend((d["document_id"], depth.join(d["title"], d["version"], d["file_name"])) for d in docs.values())
+        comments = []
+        for f in grouped["finding"]:
+            src = docs.get(f["comparator_source"], {})
+            source = depth.join(f["comparator_source"], src.get("title"), src.get("version"), f["comparator_locator"], f["comparator_excerpt"])
+            basis = {b["id"]: b for b in checklist["basis_register"]}
+            references = [depth.join(basis[b["id"]]["citation"], b["locator"], basis[b["id"]]["url"])
+                          for item in f["checklist_items"] for b in checklist["by_id"][item]["basis"]
+                          if basis[b["id"]]["url"]]
+            source = depth.join(source, *dict.fromkeys(references))
+            comments.append((f["finding_id"], f["severity"], depth.join(f["sap_locator"],f["sap_excerpt"]),
+                             depth.join(f["issue"],f["rationale"]),f["recommendation"],source or depth.join(docs[review["sap_document_id"]]["title"],f["sap_locator"]),
+                             "Open",""))
+        extra = [[r["item_id"],"",checklist["by_id"][r["item_id"]]["title"],"","","",r["status"],r["note"],", ".join(r["finding_ids"])]
+                 for r in grouped["coverage"]]
+        extra.extend([r["row_id"],r["group"],r["parameter"],depth.join(r["sap_locator"],r["sap_value"]),"",
+                      depth.join(r["protocol_locator"],r["protocol_value"]),r["match"],r["note"],", ".join(r["finding_ids"])] for r in grouped["crosswalk"])
+        wb = depth.workbook(overview,comments,grouped["sentence"],grouped["peer"],extra,TRACKING_STATUS)
+        with io.BytesIO() as buf:
+            wb.save(buf)
+            with out_path.open("xb") as target:
+                target.write(buf.getbuffer())
+        return
     from openpyxl import Workbook
     from openpyxl.formatting.rule import FormulaRule
     from openpyxl.styles import Alignment, Font, PatternFill
@@ -564,6 +752,9 @@ def main(argv: list[str] | None = None) -> int:
     src = p_add.add_mutually_exclusive_group(required=True)
     src.add_argument("--json")
     src.add_argument("--json-file", type=Path)
+    p_imp = sub.add_parser("import-bundle")
+    p_imp.add_argument("--run-dir", required=True, type=Path)
+    p_imp.add_argument("--input", required=True, type=Path)
     p_check = sub.add_parser("check")
     p_check.add_argument("--run-dir", required=True, type=Path)
     p_build = sub.add_parser("build")
@@ -577,6 +768,10 @@ def main(argv: list[str] | None = None) -> int:
             raw = args.json if args.json is not None else args.json_file.read_text(encoding="utf-8")
             rec = append_record(args.run_dir, args.type, raw, checklist)
             print(f"OK: staged {args.type} {rec[ID_FIELD[args.type]]}")
+            return 0
+        if args.cmd == "import-bundle":
+            counts = import_bundle(args.run_dir, args.input, checklist)
+            print(f"OK: imported {counts}")
             return 0
         records = read_staged(args.run_dir)
         errors, grouped = check_records(records, checklist)

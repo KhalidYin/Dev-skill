@@ -10,7 +10,7 @@ Required top-level arrays are `documents`, `shells`, `analyses`, `findings`, `ch
 {
   "review": {
     "title": "Study TFL review", "date": "2026-11-06",
-    "checklist_version": "0.1.0",
+    "checklist_version": "0.2.0",
     "study_context": "Single-arm study; ORR estimation in all treated participants",
     "scope": "Complete SAP and supplied shell package",
     "limitations": "Collection specifications not supplied; field support unassessed"
@@ -25,13 +25,13 @@ Required top-level arrays are `documents`, `shells`, `analyses`, `findings`, `ch
   "shells": [
     {"id":"T-ORR", "document_id":"D-TFL", "type":"T", "title":"ORR", "locator":"Table 14.2.1", "analysis_ids":["A-ORR"]}
   ],
-  "findings": [], "checks": []
+  "inventory": [], "comparison": [], "findings": [], "checks": []
 }
 ```
 
 This is an intake example for `plan`, not a completed review. `plan --input review.json` lists each applicable target/check pair. Complete every pair with state `review` before `check` or `build`. Do not submit entries for automatically not-assessable pairs. No SAP means SAP-dependent checks are automatic not-assessable; no CRF, collection-spec or external-spec makes DATA-01 automatic not-assessable. If supplied collection specifications support only some variables, record that partial support rather than passing the whole shell.
 
-Allowed document roles: `shell`, `sap`, `protocol`, `convention`, `crf`, `collection-spec`, `external-spec`, `adam-spec`, `reference`, `other`. At least one readable shell is required. `analyses: []` is valid without a SAP. A supplied but unreadable/incomplete SAP requires an explicit `review.analysis_gap` when no analyses can be inventoried; relevant checks remain not-assessable. Inventory analyses independently of the shell list to detect missing outputs.
+See [跨文件审核](cross-document-review.md) for additional roles, required comparison sheets and finding fields. Base document roles: `shell`, `sap`, `protocol`, `convention`, `crf`, `collection-spec`, `external-spec`, `adam-spec`, `reference`, `other`. At least one readable shell is required. `analyses: []` is valid without a SAP. A supplied but unreadable/incomplete SAP requires an explicit `review.analysis_gap` when no analyses can be inventoried; relevant checks remain not-assessable. Inventory analyses independently of the shell list to detect missing outputs.
 
 ## Checks and findings
 
@@ -56,6 +56,8 @@ Example finding (adapt to actual evidence):
     {"doc_id":"D-TFL", "locator":"Table 14.2.1 note a", "text":"Percentages use evaluable participants."},
     {"doc_id":"D-SAP", "locator":"§8.1", "text":"ORR denominator includes all treated participants; missing or unevaluable response is nonresponse."}
   ],
+  "judgment":"样表分母与 SAP 冲突。", "recommendation":"脚注明确所有已治疗者为分母及不可评价者的归类。",
+  "peer_note":"本条由本项目 SAP §8.1 直接裁定。",
   "status":"Open", "author_response":"", "reviewer_followup":""
 }
 ```
@@ -81,10 +83,12 @@ Targets are `all`, `analysis`, `T`, `F`, `L`; `sap_required` is boolean. Give no
 
 Run `check` then `build --out review.xlsx`; `build` also validates. Existing files are never overwritten. Use a new output version when incorporating responses. Retain the JSON as the editable evidence record.
 
-Default workbook:
+Core workbook sheets:
 
-1. **Overview**: scope, study context, document versions, blocked judgments and issue/status totals.
-2. **Comments**: nine fixed columns — ID, Shell／分析, 级别, 作者批注, 理由, 位置、证据与来源, 状态, 作者回复, 复核意见. Status choices: Open, Responded, Closed. Original source strings are written as text.
-3. **SAP-TFL Crosswalk**: bidirectional mapping and grouped coverage. Missing outputs appear under analysis IDs. Pass/finding/not-applicable/not-assessable remain distinguishable.
+1. **审核概览**列出范围、研究背景、文件版本、待补资料及各级别和状态的意见数。
+2. **审阅意见**使用“意见001”等中文编号，跟踪状态为“待处理、已回复、已关闭”。在审核人撰写的交叉引用及对话摘要中沿用相同编号。来源标题、引文、正式表号、变量名和位置按原文保留。
+3. **分析与样表对照**按分析及样表双向汇总覆盖情况，区分“通过、发现问题、不适用、无法评估”。
 
-`--details` adds **Check Details** for individual items and evidence. Extra checks expand coverage rows, not the nine-column Comments schema. COUNTIF summary formulas recalculate on opening in Excel; openpyxl does not calculate cached values. Reopen the workbook to verify tabs, links, text and formulas; inspect layout when a renderer is available. Deliver the workbook and identify the material inputs still needed, without calling incomplete checks passed.
+`--details` adds **检查项明细** for individual items and evidence. Write study-specific extra check descriptions and group names in the user's language. Summary formulas recalculate on opening in Excel. Reopen the workbook to verify tabs, links, text and formulas. Deliver the workbook and identify the material inputs still needed.
+
+Version 0.2.0 adds the applicable comparison sheets and judgment, correction and peer columns. Version 0.1.0 replays historical inputs.

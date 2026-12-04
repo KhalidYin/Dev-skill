@@ -32,7 +32,7 @@ REVIEW = {
     "review_id": "RV-001", "title": "Test review", "sap_document_id": "DOC-01",
     "review_date": "2026-11-03", "reviewer": "AI-assisted draft", "design_tags": ["rct"],
     "dimensions_in_scope": ["STR", "INT", "PRO", "PRG"],
-    "checklist_version": str(CHECKLIST["checklist_version"]), "language": "en",
+    "checklist_version": "1.0.0", "language": "en",
 }
 SAP_DOC = {"document_id": "DOC-01", "role": "sap", "title": "SAP", "version": "1.0"}
 PROTOCOL_DOC = {"document_id": "DOC-02", "role": "protocol", "title": "Protocol", "version": "2.0"}
@@ -288,7 +288,19 @@ class ReviewSapBuilderTests(unittest.TestCase):
         self.assertEqual(original, sap.read_bytes())
         comments = list(docx.Document(str(out)).comments)
         self.assertEqual(1, len(comments))
-        self.assertIn("F-001", comments[0].text)
+        self.assertEqual("Khalid Yin", comments[0].author)
+        self.assertEqual("KY", comments[0].initials)
+        self.assertIn(FINDING["issue"], comments[0].text)
+        self.assertIn(FINDING["recommendation"], comments[0].text)
+        self.assertNotIn("[F-001", comments[0].text)
+        self.assertNotIn("AI-assisted", comments[0].text)
+        out_struct = Path(self.tmp.name) / "sap_structured.docx"
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = ANNOTATE.main(["--run-dir", str(self.run_dir), "--sap", str(sap),
+                                "--out", str(out_struct), "--confirmed", "--style", "structured"])
+        self.assertEqual(0, rc)
+        struct_comments = list(docx.Document(str(out_struct)).comments)
+        self.assertIn("[F-001 |", struct_comments[0].text)
         with contextlib.redirect_stdout(io.StringIO()):
             rc = ANNOTATE.main(["--run-dir", str(self.run_dir), "--sap", str(sap),
                                 "--out", str(sap), "--confirmed"])
@@ -322,6 +334,38 @@ class ReviewSapBuilderTests(unittest.TestCase):
         cell.add_paragraph(cell.text)
         self.assertEqual((None, "ambiguous-excerpt"),
                          ANNOTATE.find_anchor(ANNOTATE.iter_paragraphs(doc), finding))
+
+    def test_import_bundle_stages_atomically_and_builds(self):
+        bundle_path = Path(self.tmp.name) / "bundle.json"
+        coverages = []
+        for item in BUILDER.applicable_items(CHECKLIST, REVIEW):
+            if item["id"] in FINDING["checklist_items"]:
+                coverages.append({"item_id": item["id"], "status": "finding",
+                                  "finding_ids": ["F-001"], "note": "See F-001"})
+            elif item["requires"] == ["sap", "crf"] or "tfl_shells" in item["requires"]:
+                coverages.append({"item_id": item["id"], "status": "not-assessable", "note": "Not supplied"})
+            else:
+                coverages.append({"item_id": item["id"], "status": "pass", "note": "Sec 1"})
+        bad = {"review": REVIEW, "documents": [SAP_DOC, {"document_id": "BAD"}]}
+        bundle_path.write_text(json.dumps(bad, ensure_ascii=False), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = BUILDER.main(["import-bundle", "--run-dir", str(self.run_dir), "--input", str(bundle_path)])
+        self.assertEqual(1, rc)
+        self.assertFalse((self.run_dir / BUILDER.STAGING_NAME).exists())
+
+        good = {
+            "review": REVIEW,
+            "documents": [SAP_DOC, PROTOCOL_DOC],
+            "findings": [FINDING],
+            "coverage": coverages,
+        }
+        bundle_path.write_text(json.dumps(good, ensure_ascii=False), encoding="utf-8")
+        out = Path(self.tmp.name) / "batch.xlsx"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(0, BUILDER.main(["import-bundle", "--run-dir", str(self.run_dir), "--input", str(bundle_path)]))
+            self.assertEqual(0, BUILDER.main(["check", "--run-dir", str(self.run_dir)]))
+            self.assertEqual(0, BUILDER.main(["build", "--run-dir", str(self.run_dir), "--out", str(out)]))
+        self.assertTrue(out.is_file())
 
 
 class ReviewSapChecklistTests(unittest.TestCase):

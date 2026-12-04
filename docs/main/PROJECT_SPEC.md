@@ -13,10 +13,10 @@
 - `personal-assistant`：文档优先的开发协作与规划路由。
 - `sub-brainstorm`：需求探索和设计规划。
 - `generate-sap`（draft）：从 Protocol、Sponsor 约定、已确认决定和经核验的公开先例生成结构完整、内容状态明确、依据可追溯的 SAP review draft。
-- `review-sap`（draft）：审阅外部 SAP，按版本化检查表覆盖结构完整性、内部一致性、与 Protocol 一致性和可编程性四个维度，输出证据关联的 Excel 问题清单；docx 批注须用户确认后生成。
+- `review-sap`（draft）：审阅外部 SAP，按版本化检查表覆盖结构完整性、内部一致性、与 Protocol 一致性、可编程性和方法适配性，输出证据关联的 Excel 问题清单；docx 批注须用户确认后生成。
 - `review-protocol`（draft）从统计师视角审核现有临床试验方案。按研究目的、比较结构、实施结构和统计推断判型，选择通用、条件和专项检查，输出证据关联的 Excel 问题清单。
 - `tfls-shell`（draft）：从 Protocol、SAP 或统计需求推荐受控 TFL shell，并调用上游 Product 生成 DOCX、XLSX 和 SOP；整合正式入口，历史名称不重复安装。
-- `review-tfl-shell`（draft）：审核已有 T/F/L 的分析覆盖、统计定义、脚注和数据支持，输出含批注、理由、来源的三页 Excel。
+- `review-tfl-shell`（draft）：审核已有 T/F/L 的分析覆盖、统计定义、脚注和数据支持，输出含批注、理由、来源及逐项对照的 Excel。
 
 ### 规划中
 
@@ -61,7 +61,8 @@
 - 同类研究 Reference 必须记录真实文档类型、版本/日期/状态、直接 URL、章节或页码、检索日期、相似点和重要差异。
 - 所有输出必须要求合格统计师审核，不得声称已批准或已完成法规合规判断。
 - `review-sap` 每个适用检查项必须有且仅有一个覆盖结论（`pass`、`finding`、`not-applicable`、`not-assessable`）；缺少对照文件时相关项只能为 `not-assessable`。
-- `review-sap` 问题记录逐条以 JSON 暂存并由 `build_issue_log.py` 校验后生成 Excel。Critical、PRO 维度及 `error`/`inconsistency` 问题必须同时给出 SAP 与对照证据的位置和内容。低置信度问题不得为 Critical。方法学意见仅可记为 `out-of-scope-observation`。
+- `review-sap` 问题记录支持 `import-bundle` 原子批量导入或 `add` 逐条以 JSON 暂存，并由 `build_issue_log.py` 校验后生成 Excel。Critical、PRO 维度及 `error`/`inconsistency` 问题必须同时给出 SAP 与对照证据的位置和内容。低置信度问题不得为 Critical。1.1.0 按研究目标评估方法适配性，实质错配须有具体对照证据。
+- `review-sap`、`review-protocol`、`review-tfl-shell` 均支持经用户明确确认（`--confirmed`）后通过 `annotate_docx.py` 向原 `.docx` 副本写入纯批注（默认作者 `Khalid Yin` / `KY`，默认自然书面体，不修改原文件）。
 - `review-sap` 将变更披露与 Protocol 一致性分别判定。已披露且有理由的实质变更仍须记录在受影响的 PRO 检查项下。
 - `review-sap` 不改写 SAP 正文，不得把研究标识或原文写入网络检索。
 - `review-protocol` 按研究部分记录检查项的唯一覆盖结论。缺失附件或判型未定只影响依赖项，当前研究原文、适用指南或法规、公开先例分别记录。
@@ -71,7 +72,9 @@
 
 - `review-tfl-shell` v0.1 从研究类型及 estimand／决策目标出发，按 SAP—分析—输出双向映射审核 T/F/L，Protocol 用于追溯上游目标与冲突。七组 21 项固定检查可追加 `X-` 专项检查；脚注、图例、全局约定与程序说明均进入语义审核。
 - CRF、采集规范、外部数据规范和 ADaM 规范为补充输入。未提供采集规范不等于字段缺失；有输入和规则的派生变量可获得支持。缺少 SAP 仍可执行 Shell 内部审核，依赖检查不可记为通过。
-- `review-tfl-shell` 默认三页 Excel：Overview、Comments、SAP-TFL Crosswalk。Comments 固定九列，必须有批注、理由和来源；共享缺陷合并，问题与检查双向关联。可加 Check Details。程序校验字段与覆盖，不替代统计语义判断。
+- `review-tfl-shell` 历史版 0.1 默认三页 Excel：Overview、Comments、SAP-TFL Crosswalk。Comments 固定九列，必须有批注、理由和来源；共享缺陷合并，问题与检查双向关联。可加 Check Details。程序校验字段与覆盖，不替代统计语义判断。
+
+逐句审核首次采用的版本分别为 Protocol 0.3.0、SAP 1.1.0，采用审核概览、审阅意见、原句与全文对照、Peer study 对照。SAP 1.2.0 按统计模块、分析、严重度和位置组织意见，将关联 peer 嵌入意见作为补充支持，并分别列示句子证据、检查项覆盖和参数对照。历史版本保留对应输出。
 
 ## 非功能需求
 
@@ -82,3 +85,5 @@
 - 序列化可靠性：无效单条记录必须在修改暂存或最终文件前被拒绝；最终 Ledger 必须可解析、ID 唯一且不得静默覆盖既有输出。
 - 结构完整性：任何输入充分度下都保留完整目标模板结构；缺失或冲突在对应章节表达。
 - 谨慎检索：网络或文档不可用时显式记录 `limited` 或 `unavailable`，不得把搜索失败解释为不存在先例。
+
+SAP 1.2.0 与 TFL 0.2.0 新增方案–SAP、SAP–TFL、依据条款及采集字段双向核查页。按资料启用对应主线，整项定位和元素级结论分别记录。

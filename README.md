@@ -8,7 +8,7 @@ Claude Code 技能工厂 — 可持续创建、开发和维护 Claude Code Skill
 # 创建新 skill
 python scripts/new_skill.py
 
-# 将项目中的 skill 链接到 Claude Code（开发期间即时生效）
+# 将项目中的 skill 链接到已安装的 Claude Code、Codex、Agents、Workbuddy 和 Antigravity
 # Windows:
 ./scripts/install.ps1
 # macOS/Linux:
@@ -20,6 +20,11 @@ python scripts/validate_all.py
 # 打包分发
 python scripts/package_all.py
 ```
+
+Antigravity 使用全局清单 `~/.gemini/config/skills.json`。安装脚本检测到
+`~/.gemini/config/` 后会登记本项目真实目录，保留已有清单项，并移除此前指向本项目的技能链接。
+Antigravity 按清单向下一层发现技能，后续编辑项目技能即可同步。
+单个技能也可使用 `./scripts/install.ps1 -SkillName review-sap` 或 `./scripts/install.sh review-sap` 安装。
 
 ## 目录结构
 

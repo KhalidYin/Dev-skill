@@ -1,108 +1,129 @@
-checklist_version: "0.1.0"
-checklist_date: "2026-11-06"
+checklist_version: "0.2.0"
+checklist_date: "2026-11-25"
 items:
   - id: MAP-01
     group: 覆盖完整性
     target: analysis
     sap_required: true
     check: "Each SAP analysis has an output or documented reason; reconcile its purpose, population, endpoint and analysis role."
+    check_zh: 逐项确认 SAP 分析有对应输出或有据可查的理由，并核对目的、人群、终点和分析角色。
   - id: MAP-02
     group: 覆盖完整性
     target: all
     sap_required: true
     check: "Identify this output's mapped SAP analyses or justified additional purpose; check apparent duplicates."
+    check_zh: 确认输出对应的 SAP 分析或额外输出的理由，核查疑似重复项。
   - id: ANA-01
     group: 分析一致性
     target: all
     sap_required: true
     check: "Match analysis population, treatment grouping, endpoint, visit or period and primary/sensitivity role to SAP."
+    check_zh: 核对分析人群、治疗归组、终点、访视或时期，以及主分析或敏感性分析角色与 SAP 一致。
   - id: ANA-02
     group: 分析一致性
     target: all
     sap_required: true
     check: "Match displayed estimators, contrasts, direction, uncertainty, test, sidedness and adjustment to SAP."
+    check_zh: 核对估计量、比较方式和方向、不确定性度量、检验、单双侧及调整方法与 SAP 一致。
   - id: DEF-01
-    group: 行列与统计口径
+    group: 行列与统计定义
     target: all
     sap_required: false
     check: "Define N, n, percent denominator, subject/event counts, hierarchy, sorting and units wherever used."
+    check_zh: 明确 N、n、百分比分母、受试者或事件计数、层级、排序和单位。
   - id: DEF-02
-    group: 行列与统计口径
+    group: 行列与统计定义
     target: all
     sap_required: false
     check: "Define applicable rounding, precision, blanks, zeros, missing, unevaluable and nonestimable displays."
+    check_zh: 明确舍入与精度，以及空白、零、缺失、不可评价和不可估计结果的呈现方式。
   - id: NOTE-01
     group: 脚注及说明
     target: all
     sap_required: false
     check: "Reconcile title, headers, body, local notes, legends and applicable global conventions."
+    check_zh: 逐项核对标题、表头、正文、局部说明、图例及适用的通用约定。
   - id: NOTE-02
     group: 脚注及说明
     target: all
     sap_required: false
     check: "Footnotes correctly explain population, denominator and counting scope including within-category deduplication where relevant."
+    check_zh: 核对脚注是否准确说明人群、分母和计数范围，适用时包括类别内去重规则。
   - id: NOTE-03
     group: 脚注及说明
     target: all
     sap_required: true
     check: "Method notes accurately describe the statistics shown, with appropriate contrasts, intervals and adjustment."
+    check_zh: 核对方法说明是否准确描述所展示的统计量及相应比较、区间和调整方法。
   - id: NOTE-04
     group: 脚注及说明
     target: all
     sap_required: true
     check: "Verify relevant baseline, treatment-emergent, missingness, censoring and endpoint definitions against governing specifications."
+    check_zh: 按适用规范核对基线、治疗期间出现的事件、缺失、删失和终点定义。
   - id: NOTE-05
     group: 脚注及说明
     target: all
     sap_required: false
     check: "Match superscripts to notes in both directions; resolve abbreviations and validate output/method references."
+    check_zh: 双向核对上标与脚注，确认缩略语释义以及对输出和方法的引用。
   - id: NOTE-06
     group: 脚注及说明
     target: all
     sap_required: false
     check: "Check copied notes for wrong endpoint, population, study part or method and explicit scope of global/local exceptions."
+    check_zh: 核查复制的脚注是否误用终点、人群、研究部分或分析方法，并明确通用与局部例外的适用范围。
   - id: NOTE-07
     group: 脚注及说明
     target: all
     sap_required: false
     check: "Place interpretation-critical definitions in the output or an accessible convention reference; reconcile programming notes with reader-facing text."
+    check_zh: 在输出或可查的通用约定中列出影响解释的定义，核对编程说明与读者所见文字的一致性。
   - id: DATA-01
     group: 数据与执行支持
     target: all
     sap_required: false
     check: "Trace required information to supplied collection or external specifications and derivation inputs, checking version, precision and classification."
+    check_zh: 将所需信息追溯至采集或外部数据规范及衍生输入，核对版本、精度和分类。
   - id: DATA-02
     group: 数据与执行支持
     target: all
     sap_required: false
     check: "Determine whether filters, windows, counting, sorting and display rules permit a consistent implementation using shell, SAP and conventions."
+    check_zh: 结合样表、SAP 与通用约定，确认筛选、时间窗、计数、排序和展示规则能否一致实施。
   - id: TYPE-T1
     group: 表图列表专项
     target: T
     sap_required: false
     check: "Check row/column hierarchy, totals, category overlap, summary statistics, uncertainty and applicable zero/nonestimable cases."
+    check_zh: 核对行列层级、合计、类别重叠、汇总统计量、不确定性以及零值和不可估计情形。
   - id: TYPE-F1
     group: 表图列表专项
     target: F
     sap_required: false
     check: "Check axes, scales, units, origin, grouping, legend, intervals and reference lines against the intended interpretation."
+    check_zh: 核对坐标轴、刻度、单位、原点、分组、图例、区间和参考线是否支持预期解释。
   - id: TYPE-F2
     group: 表图列表专项
     target: F
     sap_required: false
     check: "Apply endpoint-specific needs such as risk counts, censor marks, effect direction or interaction labeling; explain applicability."
+    check_zh: 核对终点特有的展示需求，如风险集人数、删失标记、效应方向或交互作用标注，并说明适用性。
   - id: TYPE-L1
     group: 表图列表专项
     target: L
     sap_required: false
     check: "Define row granularity, record linkage, identifiers, visits/events, relevant dates, filters and ordering."
+    check_zh: 明确每行对应的记录层级、关联键、标识符、访视或事件、相关日期、筛选与排序。
   - id: CONS-01
     group: 跨输出及视觉
     target: all
     sap_required: false
     check: "Reconcile shared populations, endpoint definitions, periods, units, precision and group order across related outputs; explain justified differences."
+    check_zh: 跨输出核对共用人群、终点定义、时期、单位、精度及组别顺序，说明合理差异。
   - id: CONS-02
     group: 跨输出及视觉
     target: all
     sap_required: false
     check: "Inspect rendered output for clipped content, spanning/repeated headers, note visibility, legend readability and page continuation."
+    check_zh: 检查渲染结果是否截断内容，核对跨列及重复表头、脚注可见性、图例可读性和续页。

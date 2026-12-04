@@ -234,6 +234,44 @@ class ReviewTflShellTests(unittest.TestCase):
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 validate(bundle)
 
+    def test_annotate_docx_anchors_shell_and_preserves_original(self):
+        import docx
+
+        annotate_script = SKILL / "scripts" / "annotate_docx.py"
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            bundle = fixture("single-arm")
+            bundle["shells"][0]["locator"] = "Table 14.2.1"
+            finding(bundle, ("T1",))
+            inp = folder / "review.json"
+            inp.write_text(json.dumps(bundle, ensure_ascii=False), encoding="utf-8")
+            shell_doc = folder / "shells.docx"
+            out = folder / "shells_reviewed.docx"
+            doc = docx.Document()
+            doc.add_heading("Table 14.2.1 Objective Response Rate", level=2)
+            tbl = doc.add_table(rows=1, cols=1)
+            tbl.cell(0, 0).text = "Evaluable population denominator"
+            doc.save(shell_doc)
+            original = shell_doc.read_bytes()
+
+            refused = subprocess.run([sys.executable, "-X", "utf8", str(annotate_script),
+                                      "--input", str(inp), "--shell", str(shell_doc), "--out", str(out)],
+                                     capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(refused.returncode, 2)
+            self.assertFalse(out.exists())
+
+            ok = subprocess.run([sys.executable, "-X", "utf8", str(annotate_script),
+                                 "--input", str(inp), "--shell", str(shell_doc), "--out", str(out), "--confirmed"],
+                                capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(ok.returncode, 0, ok.stderr + ok.stdout)
+            self.assertEqual(original, shell_doc.read_bytes())
+            comments = list(docx.Document(str(out)).comments)
+            self.assertEqual(len(comments), 1)
+            self.assertEqual(comments[0].author, "Khalid Yin")
+            self.assertEqual(comments[0].initials, "KY")
+            self.assertIn("Correct the denominator", comments[0].text)
+            self.assertNotIn("[F001", comments[0].text)
+
 
 if __name__ == "__main__":
     unittest.main()

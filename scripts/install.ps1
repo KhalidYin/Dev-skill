@@ -1,4 +1,4 @@
-# Install script: link project skill directories to Claude, Codex, Agents, and Workbuddy skill roots.
+# Install project links for other agents and a discovery manifest for Antigravity.
 # Three-tier strategy: SymbolicLink > Junction > Copy
 
 param(
@@ -26,6 +26,19 @@ if ($SkillName) {
 if (-not $skills) {
     Write-Host "No skill directories found in project root."
     exit 0
+}
+
+# Antigravity scans real directories registered in skills.json.
+$AntigravityConfig = Join-Path $HOME ".gemini\config"
+if (Test-Path -LiteralPath $AntigravityConfig -PathType Container) {
+    $registrationArgs = @(
+        (Join-Path $PSScriptRoot 'register_antigravity.py'),
+        '--config-root', $AntigravityConfig,
+        '--project-root', $ProjectRoot
+    )
+    if ($SkillName) { $registrationArgs += @('--skill', $SkillName) }
+    & python @registrationArgs
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
 function Install-SkillsToTarget {
@@ -95,4 +108,4 @@ foreach ($targetDir in $TargetDirs) {
     Write-Host ""
 }
 
-Write-Host "Done. Linked skills are available to Claude Code, Codex, Agents, and Workbuddy."
+Write-Host "Done. Linked skills are available to Claude Code, Codex, Agents, Workbuddy, and Antigravity."

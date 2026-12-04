@@ -42,7 +42,7 @@
     "review-sap": {
       "status": "draft",
       "category": "clinical-statistics",
-      "last_modified": "2026-11-04",
+      "last_modified": "2026-12-04",
       "has_evals": true,
       "tags": [
         "clinical-trials",
@@ -56,7 +56,7 @@
     "review-protocol": {
       "status": "draft",
       "category": "clinical-statistics",
-      "last_modified": "2026-11-05",
+      "last_modified": "2026-12-04",
       "has_evals": true,
       "tags": [
         "clinical-trials",
@@ -71,7 +71,7 @@
     "tfls-shell": {
       "status": "draft",
       "category": "clinical-statistics",
-      "last_modified": "2026-11-05",
+      "last_modified": "2026-12-04",
       "has_evals": true,
       "tags": [
         "clinical-trials",
@@ -95,7 +95,7 @@
     "review-tfl-shell": {
       "status": "draft",
       "category": "clinical-statistics",
-      "last_modified": "2026-11-06",
+      "last_modified": "2026-12-04",
       "has_evals": true,
       "tags": ["clinical-trials", "tfl", "mock-shell", "review", "footnotes", "traceability", "excel"]
     }
