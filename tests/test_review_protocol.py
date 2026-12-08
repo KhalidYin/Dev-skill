@@ -298,6 +298,90 @@ class ReviewProtocolTests(unittest.TestCase):
                                  capture_output=True, text=True, encoding="utf-8")
             self.assertNotEqual(dup.returncode, 0)
 
+    def test_annotate_docx_timestamps_natural_same_day_and_utc_aligned(self):
+        from datetime import datetime, timedelta, timezone
+        import zipfile
+        import docx
+        from lxml import etree
+
+        spec = importlib.util.spec_from_file_location("protocol_annotate", ROOT / "scripts" / "annotate_docx.py")
+        annotator = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(annotator)
+
+        tz_plus8 = timezone(timedelta(hours=8))
+        now_midday = datetime(2026, 12, 8, 11, 25, 40, tzinfo=tz_plus8)
+        stamps = annotator.generate_review_timestamps(4, now=now_midday, seed=42)
+        self.assertEqual(len(stamps), 4)
+        self.assertEqual(len(set(stamps)), 4)
+        self.assertEqual(stamps, sorted(stamps))
+        start_expected = datetime(2026, 12, 8, 9, 0, 0, tzinfo=tz_plus8)
+        for ts in stamps:
+            ts_local = ts.astimezone(tz_plus8)
+            self.assertEqual(ts_local.date(), now_midday.date())
+            self.assertGreaterEqual(ts_local, start_expected)
+            self.assertLessEqual(ts_local, now_midday)
+
+        early_now = datetime(2026, 12, 8, 8, 15, 0, tzinfo=tz_plus8)
+        early_stamps = annotator.generate_review_timestamps(3, now=early_now, seed=7)
+        for ts in early_stamps:
+            self.assertLessEqual(ts, early_now)
+
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            bundle = make_bundle(RCT)
+            add_finding(bundle, "R", "DAT-02", ("§3.1", "§7"),
+                        ("Results reflect assigned treatment.", "No follow-up after stop."))
+            add_finding(bundle, "R", "N-02", ("§10.1", "§1"),
+                        ("Total sample size is 120.", "Synopsis states 100."))
+            inp = folder / "review.json"
+            inp.write_text(json.dumps(bundle, ensure_ascii=False), encoding="utf-8")
+            proto = folder / "protocol.docx"
+            out = folder / "protocol_reviewed.docx"
+            doc = docx.Document()
+            doc.add_heading("3.1 Primary Estimand", level=1)
+            doc.add_paragraph("Results reflect assigned treatment.")
+            doc.add_heading("10.1 Sample Size", level=1)
+            doc.add_paragraph("Total sample size is 120.")
+            doc.save(proto)
+
+            annotator.annotate(inp, proto, out, "all", "Khalid Yin", "KY",
+                               now=now_midday, seed=123)
+            reopened = docx.Document(str(out))
+            self.assertEqual(len(reopened.comments), 2)
+            with zipfile.ZipFile(out, "r") as zf:
+                names = set(zf.namelist())
+                self.assertIn("word/commentsIds.xml", names)
+                self.assertIn("word/commentsExtensible.xml", names)
+                c_root = etree.fromstring(zf.read("word/comments.xml"))
+                id_root = etree.fromstring(zf.read("word/commentsIds.xml"))
+                ext_root = etree.fromstring(zf.read("word/commentsExtensible.xml"))
+                ct_text = zf.read("[Content_Types].xml").decode("utf-8")
+                rels_text = zf.read("word/_rels/document.xml.rels").decode("utf-8")
+                self.assertIn("/word/commentsIds.xml", ct_text)
+                self.assertIn("/word/commentsExtensible.xml", ct_text)
+                self.assertIn("commentsIds.xml", rels_text)
+                self.assertIn("commentsExtensible.xml", rels_text)
+
+            w_dates = []
+            p2d = {
+                el.get(f"{{{annotator.W16CID_NS}}}paraId"): el.get(f"{{{annotator.W16CID_NS}}}durableId")
+                for el in id_root.findall(f"{{{annotator.W16CID_NS}}}commentId")
+            }
+            d2u = {
+                el.get(f"{{{annotator.W16CEX_NS}}}durableId"): el.get(f"{{{annotator.W16CEX_NS}}}dateUtc")
+                for el in ext_root.findall(f"{{{annotator.W16CEX_NS}}}commentExtensible")
+            }
+            for c_el in c_root.findall(f"{{{annotator.W_NS}}}comment"):
+                w_date = c_el.get(f"{{{annotator.W_NS}}}date")
+                para_id = c_el.find(f"{{{annotator.W_NS}}}p").get(f"{{{annotator.W14_NS}}}paraId")
+                durable_id = p2d[para_id]
+                self.assertEqual(w_date, d2u[durable_id])
+                parsed = datetime.strptime(w_date, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+                self.assertLessEqual(parsed, now_midday.astimezone(timezone.utc))
+                w_dates.append(w_date)
+            self.assertEqual(len(set(w_dates)), 2)
+            self.assertEqual(w_dates, sorted(w_dates))
+
 
 if __name__ == "__main__":
     unittest.main()

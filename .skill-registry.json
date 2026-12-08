@@ -42,7 +42,7 @@
     "review-sap": {
       "status": "draft",
       "category": "clinical-statistics",
-      "last_modified": "2026-12-04",
+      "last_modified": "2026-12-08",
       "has_evals": true,
       "tags": [
         "clinical-trials",
@@ -56,7 +56,7 @@
     "review-protocol": {
       "status": "draft",
       "category": "clinical-statistics",
-      "last_modified": "2026-12-04",
+      "last_modified": "2026-12-08",
       "has_evals": true,
       "tags": [
         "clinical-trials",

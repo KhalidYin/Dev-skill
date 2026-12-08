@@ -3,7 +3,9 @@
 
 Run only after the user has explicitly confirmed docx output. The script
 requires --confirmed, validates the review JSON bundle first, never modifies
-the input protocol, and refuses to overwrite an existing output file.
+the input protocol, refuses to overwrite an existing output file, and writes
+natural same-day review timestamps (09:00 local to current local time, never
+in the future) aligned in UTC across w:date and w16cex:dateUtc.
 
 Usage:
   annotate_docx.py --input review.json --protocol PROTOCOL.docx --out PROTOCOL_reviewed.docx --confirmed
@@ -13,11 +15,15 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timedelta, timezone
 import json
+import random
 import re
 import sys
+import zipfile
 from pathlib import Path
 
+from lxml import etree
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -31,6 +37,18 @@ SECTION_LOCATOR = re.compile(
 )
 NUMBERED_HEADING = re.compile(r"^\s*(\d+(?:\.\d+)*)(?:[.、])?(?:\s+\S|$)")
 
+W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+W14_NS = "http://schemas.microsoft.com/office/word/2010/wordml"
+W16CID_NS = "http://schemas.microsoft.com/office/word/2016/wordml/cid"
+W16CEX_NS = "http://schemas.microsoft.com/office/word/2018/wordml/cex"
+CT_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
+REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
+
+COMMENTS_IDS_REL_TYPE = "http://schemas.microsoft.com/office/2016/09/relationships/commentsIds"
+COMMENTS_EXTENSIBLE_REL_TYPE = "http://schemas.microsoft.com/office/2018/08/relationships/commentsExtensible"
+COMMENTS_IDS_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.commentsIds+xml"
+COMMENTS_EXTENSIBLE_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.commentsExtensible+xml"
+
 
 def _norm(text: str) -> str:
     text = text.replace("“", '"').replace("”", '"').replace("’", "'")
@@ -39,6 +57,182 @@ def _norm(text: str) -> str:
 
 def _has_cjk(text: str) -> bool:
     return bool(re.search(r"[\u3400-\u9fff]", text))
+
+
+def generate_review_timestamps(
+    count: int,
+    *,
+    now: datetime | None = None,
+    seed: int | None = None,
+) -> list[datetime]:
+    """Return ascending same-day local timestamps in [09:00 local, now] (never future)."""
+    if count <= 0:
+        return []
+    now_local = (now if now is not None else datetime.now().astimezone()).astimezone().replace(microsecond=0)
+    window_start = now_local.replace(hour=9, minute=0, second=0, microsecond=0)
+    if now_local <= window_start:
+        day_floor = now_local.replace(hour=0, minute=0, second=0, microsecond=0)
+        window_start = max(day_floor, now_local - timedelta(minutes=30))
+    span = int((now_local - window_start).total_seconds())
+    if span <= 0:
+        return [now_local] * count
+    rng = random.Random(seed)
+    if count == 1:
+        return [window_start + timedelta(seconds=rng.randint(0, span))]
+    if span >= count:
+        offsets = sorted(rng.sample(range(span + 1), count))
+    else:
+        offsets = sorted(rng.randint(0, span) for _ in range(count))
+    return [window_start + timedelta(seconds=off) for off in offsets]
+
+
+def _fresh_hex_id(used: set[str], rng: random.Random) -> str:
+    while True:
+        candidate = f"{rng.randint(1, 0x7FFFFFFE):08X}"
+        if candidate not in used:
+            used.add(candidate)
+            return candidate
+
+
+def sync_comment_ooxml_timestamps(
+    docx_path: Path,
+    comment_dates_utc: dict[str, str],
+    *,
+    seed: int | None = None,
+) -> None:
+    """Align w:date in comments.xml with w16cex:dateUtc in commentsExtensible.xml."""
+    if not comment_dates_utc:
+        return
+    rng = random.Random(seed)
+    with zipfile.ZipFile(docx_path, "r") as zin:
+        entries = [(info, zin.read(info.filename)) for info in zin.infolist()]
+    parts = {info.filename: data for info, data in entries}
+    if "word/comments.xml" not in parts:
+        return
+
+    comments_root = etree.fromstring(parts["word/comments.xml"])
+    used_para_ids: set[str] = set()
+    for p in comments_root.findall(f".//{{{W_NS}}}p"):
+        pid = p.get(f"{{{W14_NS}}}paraId")
+        if pid:
+            used_para_ids.add(pid.upper())
+
+    target_paras: list[tuple[str, str]] = []
+    for comment_el in comments_root.findall(f"{{{W_NS}}}comment"):
+        cid = comment_el.get(f"{{{W_NS}}}id")
+        if cid not in comment_dates_utc:
+            continue
+        utc_iso = comment_dates_utc[cid]
+        comment_el.set(f"{{{W_NS}}}date", utc_iso)
+        first_p = comment_el.find(f"{{{W_NS}}}p")
+        if first_p is not None:
+            para_id = first_p.get(f"{{{W14_NS}}}paraId")
+            if not para_id:
+                para_id = _fresh_hex_id(used_para_ids, rng)
+                first_p.set(f"{{{W14_NS}}}paraId", para_id)
+            if not first_p.get(f"{{{W14_NS}}}textId"):
+                first_p.set(f"{{{W14_NS}}}textId", "77777777")
+            target_paras.append((para_id.upper(), utc_iso))
+
+    parts["word/comments.xml"] = etree.tostring(
+        comments_root, xml_declaration=True, encoding="UTF-8", standalone=True
+    )
+
+    if "word/commentsIds.xml" in parts:
+        ids_root = etree.fromstring(parts["word/commentsIds.xml"])
+    else:
+        ids_root = etree.Element(f"{{{W16CID_NS}}}commentsIds", nsmap={"w16cid": W16CID_NS})
+
+    para_to_durable: dict[str, str] = {}
+    used_durables: set[str] = set()
+    for el in ids_root.findall(f"{{{W16CID_NS}}}commentId"):
+        pid = (el.get(f"{{{W16CID_NS}}}paraId") or "").upper()
+        did = (el.get(f"{{{W16CID_NS}}}durableId") or "").upper()
+        if pid and did:
+            para_to_durable[pid] = did
+            used_durables.add(did)
+
+    if "word/commentsExtensible.xml" in parts:
+        ext_root = etree.fromstring(parts["word/commentsExtensible.xml"])
+    else:
+        ext_root = etree.Element(f"{{{W16CEX_NS}}}commentsExtensible", nsmap={"w16cex": W16CEX_NS})
+
+    durable_to_ext: dict[str, etree._Element] = {}
+    for el in ext_root.findall(f"{{{W16CEX_NS}}}commentExtensible"):
+        did = (el.get(f"{{{W16CEX_NS}}}durableId") or "").upper()
+        if did:
+            durable_to_ext[did] = el
+            used_durables.add(did)
+
+    for para_id, utc_iso in target_paras:
+        durable_id = para_to_durable.get(para_id)
+        if not durable_id:
+            durable_id = _fresh_hex_id(used_durables, rng)
+            para_to_durable[para_id] = durable_id
+            el = etree.SubElement(ids_root, f"{{{W16CID_NS}}}commentId")
+            el.set(f"{{{W16CID_NS}}}paraId", para_id)
+            el.set(f"{{{W16CID_NS}}}durableId", durable_id)
+        ext_el = durable_to_ext.get(durable_id)
+        if ext_el is None:
+            ext_el = etree.SubElement(ext_root, f"{{{W16CEX_NS}}}commentExtensible")
+            ext_el.set(f"{{{W16CEX_NS}}}durableId", durable_id)
+            durable_to_ext[durable_id] = ext_el
+        ext_el.set(f"{{{W16CEX_NS}}}dateUtc", utc_iso)
+
+    parts["word/commentsIds.xml"] = etree.tostring(
+        ids_root, xml_declaration=True, encoding="UTF-8", standalone=True
+    )
+    parts["word/commentsExtensible.xml"] = etree.tostring(
+        ext_root, xml_declaration=True, encoding="UTF-8", standalone=True
+    )
+
+    if "[Content_Types].xml" in parts:
+        ct_root = etree.fromstring(parts["[Content_Types].xml"])
+        existing_parts = {el.get("PartName") for el in ct_root.findall(f"{{{CT_NS}}}Override")}
+        for part_name, ctype in (
+            ("/word/commentsIds.xml", COMMENTS_IDS_CONTENT_TYPE),
+            ("/word/commentsExtensible.xml", COMMENTS_EXTENSIBLE_CONTENT_TYPE),
+        ):
+            if part_name not in existing_parts:
+                ov = etree.SubElement(ct_root, f"{{{CT_NS}}}Override")
+                ov.set("PartName", part_name)
+                ov.set("ContentType", ctype)
+        parts["[Content_Types].xml"] = etree.tostring(
+            ct_root, xml_declaration=True, encoding="UTF-8", standalone=True
+        )
+
+    rels_path = "word/_rels/document.xml.rels"
+    if rels_path in parts:
+        rels_root = etree.fromstring(parts[rels_path])
+        existing_types = {el.get("Type") for el in rels_root.findall(f"{{{REL_NS}}}Relationship")}
+        existing_rids = {el.get("Id") for el in rels_root.findall(f"{{{REL_NS}}}Relationship")}
+        next_num = 1
+        for rel_type, target in (
+            (COMMENTS_IDS_REL_TYPE, "commentsIds.xml"),
+            (COMMENTS_EXTENSIBLE_REL_TYPE, "commentsExtensible.xml"),
+        ):
+            if rel_type not in existing_types:
+                while f"rId{next_num}" in existing_rids:
+                    next_num += 1
+                rid = f"rId{next_num}"
+                existing_rids.add(rid)
+                rel = etree.SubElement(rels_root, f"{{{REL_NS}}}Relationship")
+                rel.set("Id", rid)
+                rel.set("Type", rel_type)
+                rel.set("Target", target)
+        parts[rels_path] = etree.tostring(
+            rels_root, xml_declaration=True, encoding="UTF-8", standalone=True
+        )
+
+    tmp_zip = docx_path.with_name(docx_path.name + ".sync.tmp")
+    existing_names = [info.filename for info, _ in entries]
+    with zipfile.ZipFile(tmp_zip, "w", compression=zipfile.ZIP_DEFLATED) as zout:
+        for info, _ in entries:
+            zout.writestr(info, parts[info.filename])
+        for extra_name in ("word/commentsIds.xml", "word/commentsExtensible.xml"):
+            if extra_name not in existing_names and extra_name in parts:
+                zout.writestr(extra_name, parts[extra_name])
+    tmp_zip.replace(docx_path)
 
 
 def iter_paragraphs(container):
@@ -125,8 +319,18 @@ def comment_text(f, style: str = "sponsor") -> str:
     return "\n".join(parts)
 
 
-def annotate(input_path: Path, protocol_path: Path, out_path: Path,
-             min_severity: str, author: str, initials: str, style: str = "sponsor") -> dict:
+def annotate(
+    input_path: Path,
+    protocol_path: Path,
+    out_path: Path,
+    min_severity: str,
+    author: str,
+    initials: str,
+    style: str = "sponsor",
+    *,
+    now: datetime | None = None,
+    seed: int | None = None,
+) -> dict:
     import docx
 
     checklist = yaml.safe_load(builder.CHECKLIST.read_text(encoding="utf-8"))
@@ -144,12 +348,14 @@ def annotate(input_path: Path, protocol_path: Path, out_path: Path,
     doc = docx.Document(str(protocol_path))
     paragraphs = list(iter_paragraphs(doc))
     result = {"anchored": [], "unanchored": []}
+    added_comments = []
     for f in selected:
         para, method = find_anchor(paragraphs, f)
         if para is None:
             result["unanchored"].append(f["id"])
             continue
-        doc.add_comment(para.runs, text=comment_text(f, style=style), author=author, initials=initials)
+        comment = doc.add_comment(para.runs, text=comment_text(f, style=style), author=author, initials=initials)
+        added_comments.append(comment)
         result["anchored"].append((f["id"], method))
 
     if result["unanchored"]:
@@ -166,10 +372,18 @@ def annotate(input_path: Path, protocol_path: Path, out_path: Path,
                     "Comments that could not be anchored to specific protocol text (see the issue "
                     "log for locators): " + ", ".join(result["unanchored"])
                 )
-            doc.add_comment(first.runs, text=summary, author=author, initials=initials)
+            added_comments.append(doc.add_comment(first.runs, text=summary, author=author, initials=initials))
+
+    timestamps = generate_review_timestamps(len(added_comments), now=now, seed=seed)
+    comment_dates_utc: dict[str, str] = {}
+    for comment, ts_local in zip(added_comments, timestamps):
+        utc_iso = ts_local.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        comment._comment_elm.set(f"{{{W_NS}}}date", utc_iso)
+        comment_dates_utc[str(comment.comment_id)] = utc_iso
 
     tmp = out_path.with_name(out_path.name + ".tmp")
     doc.save(str(tmp))
+    sync_comment_ooxml_timestamps(tmp, comment_dates_utc, seed=seed)
     tmp.replace(out_path)
     return result
 

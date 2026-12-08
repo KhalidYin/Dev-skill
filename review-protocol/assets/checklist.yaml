@@ -124,8 +124,8 @@ items:
     layer: chapter
     scope: unit
     basis: [ICH-M11]
-    check: "Demographics and baseline summary, including baseline time where material."
-    check_zh: 核对人口学特征与基线资料的汇总，必要时明确基线时点。
+    check: "Demographics and baseline summary; require protocol-level baseline timing only where it materially affects primary endpoint interpretation, leaving routine safety baseline exceptions to the SAP."
+    check_zh: 核对人口学特征与基线资料汇总；仅对影响主要终点解释的关键基线要求方案明确定义与时点，常规安全性检查的基线细则可留待 SAP。
   - id: CH-04
     layer: chapter
     scope: unit
@@ -154,8 +154,8 @@ items:
     layer: chapter
     scope: unit
     basis: [ICH-M11]
-    check: "Other analyses if planned, such as subgroup, PK, or biomarker analyses."
-    check_zh: 核对计划开展的其他分析，如亚组、药代动力学或生物标志物分析。
+    check: "Other planned analyses (subgroup, PK, PD, biomarker). For exploratory PK/PD in the protocol, check population linkage and high-level strategy; leave NCA mechanics (BLQ, closure rules) and derivation formulas to the SAP unless the protocol states an error or conflict."
+    check_zh: 核对计划开展的其他分析（亚组、PK、PD、生物标志物）。探索性 PK/PD 在方案层面核对分析集衔接与高层分析策略，NCA 细节（BLQ、闭合算法）及衍生公式归属 SAP，仅在方案已写错或冲突时提出修订。
   - id: CH-08
     layer: chapter
     scope: unit
@@ -222,8 +222,8 @@ items:
   - id: ANA-02
     scope: unit
     basis: [ICH-E9, ICH-M11]
-    check: "Verify the principal estimator or summary, relevant uncertainty measure and planned inference match the endpoint, population and study objective."
-    check_zh: 核对主要估计方法或汇总指标、不确定性度量及拟作的推断是否匹配终点、人群和研究目的。
+    check: "Verify the principal estimator or summary, relevant uncertainty measure and planned inference match the endpoint, population and study objective. For exploratory PK/PD, check high-level strategy and population alignment; defer NCA mechanics and derivation formulas to the SAP unless the protocol introduces an error or conflict."
+    check_zh: 核对主要估计方法或汇总指标、不确定性度量及拟作推断是否匹配终点、人群和研究目的；探索性 PK/PD 核对分析集衔接与高层策略，NCA 细节及衍生公式归属 SAP，仅在方案已写错或冲突时提出修订。
   - id: ANA-03
     scope: unit
     basis: [ICH-E9, ICH-E9R1]
@@ -232,8 +232,8 @@ items:
   - id: SAF-01
     scope: unit
     basis: [ICH-M11, ICH-E9]
-    check: "Verify safety population, reporting period and key safety endpoints or summaries match the design, dosing and visit schedule."
-    check_zh: 核对安全性人群、报告时段及关键安全性终点或汇总是否符合设计、给药和访视安排。
+    check: "Verify safety population, overall reporting scope and alignment with escalation or stopping rules and the dosing/visit schedule; TEAE period/washout cutoffs, deduplication/worst-grade counting, partial-date imputation and QTcF categorical cutoffs belong in the SAP."
+    check_zh: 方案层面聚焦安全性人群、总体报告范围及与递增或终止规则、给药访视安排的一致性；TEAE 归属窗细则、去重与最高分级计数、缺失日期插补及 QTcF 分类界值属 SAP 范畴。
   - id: DEC-01
     scope: unit
     basis: [ICH-E8, ICH-M11]

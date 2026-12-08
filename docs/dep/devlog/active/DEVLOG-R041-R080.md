@@ -292,3 +292,12 @@
 - 为 `review-sap/scripts/build_issue_log.py` 新增原子化批量导入命令 `import-bundle`，并同步更新 `USAGE.md` 覆盖全部 5 个临床统计技能。
 - 恢复当前 Python 3.13 环境对固定提交 `tflshell` 2.1.0 的路径注册，并为 `tfls-shell` 入口脚本增加 `~/.codex/dependencies/tflshell-8d85a417/src` 回退查找，9 项 `test_tfls_shell.py` 回归转绿。
 - 全量 87 项单测（86 通过、1 跳过）、7 个 Skill 格式校验、`SKILL_INDEX.md` 重建、Antigravity/Codex/Claude 链接核验全部通过，并提交推送至远端仓库。
+
+## 2026-12-08
+
+### R056 [11:30] 收紧 Review Protocol 方案与 SAP 边界及批注时间戳规范
+
+- 在 `review-protocol/references/review-rules.md` 新增 `Protocol vs. SAP boundary` 专节，明确“方案必锁”与“默认归 SAP”清单（覆盖安全性、PK/PD、运行与呈现细则）、“减负优先”修改建议原则及跨职能职责边界。
+- 在 `review-protocol/SKILL.md` 及共享 `semantic-review.md`（`review-protocol` 与 `review-sap` 保持字节一致）按研究阶段与终点角色分层控制逐句审阅颗粒度，避免将探索性 PK/PD 或常规安全性 SAP 细则误判为方案遗漏。
+- 微调 `review-protocol/assets/checklist.yaml` 中 `CH-03`、`CH-07`、`ANA-02`、`SAF-01` 的检查说明，从源头防止方案审阅下钻过深。
+- 升级 `review-protocol/scripts/annotate_docx.py` 及 `references/docx-comments.md`：按当日 `09:00` 至当前本地时间生成自然递增的审阅时间戳（严禁未来时间），并将 `w:date` 与 `word/commentsIds.xml`、`word/commentsExtensible.xml` 中的 `w16cex:dateUtc` 严格同步为一致 UTC 时间。
