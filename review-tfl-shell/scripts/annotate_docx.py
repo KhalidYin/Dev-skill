@@ -23,11 +23,15 @@ import sys
 import zipfile
 from pathlib import Path
 
+import importlib.util
 from lxml import etree
 import yaml
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import build_issue_log as builder  # noqa: E402
+_BUILDER_PATH = Path(__file__).resolve().parent / "build_issue_log.py"
+_BUILDER_SPEC = importlib.util.spec_from_file_location("_review_tfl_shell_build_issue_log", _BUILDER_PATH)
+builder = importlib.util.module_from_spec(_BUILDER_SPEC)
+assert _BUILDER_SPEC and _BUILDER_SPEC.loader
+_BUILDER_SPEC.loader.exec_module(builder)
 
 RANK = {"Critical": 0, "Major": 1, "Minor": 2, "Editorial": 3, "Query": 4, "all": 5}
 STYLES = ("sponsor", "structured")

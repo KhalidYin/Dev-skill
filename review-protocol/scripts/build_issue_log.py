@@ -22,6 +22,7 @@ import report_zh as zh
 
 CHECKLIST = Path(__file__).resolve().parents[1] / "assets" / "checklist.yaml"
 SEVERITIES = {"Critical", "Major", "Minor", "Editorial"}
+REVIEW_MODES = {"full", "focused"}
 STATUSES = {"pass", "finding", "not-applicable", "not-assessable"}
 ANALYSIS_STATUSES = STATUSES | {"sap-detail"}
 FINDING_TYPES = {"error", "inconsistency", "omission", "ambiguity", "method-mismatch", "statistician-review", "suggestion"}
@@ -75,11 +76,24 @@ def indexed(rows, name, required, *, lists=""):
     return result
 
 
+def resolve_mode(review, cli_mode=None):
+    declared = review.get("review_mode")
+    if declared is not None and declared != "":
+        require(declared in REVIEW_MODES, f"Unknown review_mode: {declared}")
+    if cli_mode is not None:
+        require(cli_mode in REVIEW_MODES, f"Unknown review_mode: {cli_mode}")
+        if declared and declared != cli_mode:
+            require(False, f"review.review_mode ({declared}) disagrees with --mode ({cli_mode})")
+        return cli_mode
+    return declared or "full"
+
+
 def get_scope(bundle, checklist):
     """Validate inputs needed for routing, before any coverage is written."""
     require(isinstance(bundle, dict), "review bundle must be an object")
     review = bundle.get("review")
     fields(review, "title date protocol_id checklist_version input_scope retrieval_status retrieval_note", "review")
+    resolve_mode(review)
     require(review["checklist_version"] in {checklist["checklist_version"], "0.2.1"}, "Checklist version mismatch")
     require(review["input_scope"] in {"full", "excerpt"}, "Unknown input scope")
     require(review["retrieval_status"] in {"complete", "limited", "unavailable"}, "Unknown retrieval status")
@@ -187,9 +201,13 @@ def validate_matrix(bundle, analyses, required_slots, findings):
     require(not missing, f"Missing analysis matrix: {', '.join('/'.join(pair) for pair in sorted(missing))}")
 
 
-def validate(bundle, checklist, docs, units, plan):
+def validate(bundle, checklist, docs, units, plan, *, mode=None):
+    effective_mode = resolve_mode(bundle["review"], mode)
+    focused = effective_mode == "focused"
+    source_rows = bundle.get("sources", []) if focused else records(bundle, "sources")
+    require(isinstance(source_rows, list), "sources must be a list")
     sources = indexed(
-        records(bundle, "sources"), "sources",
+        source_rows, "sources",
         "kind title url version status region checked_date locator relevance limits",
     )
     basis = {row["id"]: row for row in checklist["basis_register"]}
@@ -200,8 +218,10 @@ def validate(bundle, checklist, docs, units, plan):
         if row["kind"] == "public-precedent":
             require(present(row, "document_type"), f"{row['id']}: state the actual precedent document type")
 
+    crosswalk_rows = bundle.get("crosswalk", []) if focused else records(bundle, "crosswalk")
+    require(isinstance(crosswalk_rows, list), "crosswalk must be a list")
     crosswalk_units = set()
-    for row in records(bundle, "crosswalk"):
+    for row in crosswalk_rows:
         fields(row, "unit_id parameter value locator assessment", "crosswalk")
         unit = row["unit_id"]
         require(unit in units, f"Crosswalk: unknown unit {unit}")
@@ -209,15 +229,22 @@ def validate(bundle, checklist, docs, units, plan):
         paired = row["assessment"] in {"agrees", "conflict", "disclosed-change"}
         other_evidence(row, docs, f"Crosswalk {unit}", required=paired)
         crosswalk_units.add(unit)
-    require(crosswalk_units == set(units), "Crosswalk needs at least one record for each unit")
+    if not focused:
+        require(crosswalk_units == set(units), "Crosswalk needs at least one record for each unit")
 
-    analyses, required_slots = analysis_plan(bundle, checklist, units)
+    if focused and "analyses" not in bundle:
+        analyses, required_slots = {}, {}
+    else:
+        analyses, required_slots = analysis_plan(bundle, checklist, units)
     findings = indexed(
         records(bundle, "findings"), "findings",
         "unit_id type confidence locator evidence comment rationale", lists="item_ids analysis_ids",
     )
+    known_items = {item["id"] for item in checklist["items"]}
     for key, row in findings.items():
         require(row["unit_id"] in units, f"{key}: unknown unit")
+        for item_id in row.get("item_ids", []):
+            require(item_id in known_items, f"{key}: unknown checklist item {item_id}")
         kind, severity = row["type"], row.get("severity", "")
         require(kind in FINDING_TYPES, f"{key}: unknown finding type")
         require(row["confidence"] in {"high", "medium", "low"}, f"{key}: unknown confidence")
@@ -252,6 +279,9 @@ def validate(bundle, checklist, docs, units, plan):
         if kind == "method-mismatch":
             require(present(row, "other_locator") or present(row, "basis_locator"),
                     f"{key}: method mismatch needs comparator evidence or precise basis")
+
+    if focused:
+        return sources, findings, {}, analyses
 
     routed = {(unit, item["id"]): state for unit, item, state, _ in plan}
     coverage = {}
@@ -379,7 +409,73 @@ def traceability_rows(bundle, docs, sources):
         }
 
 
-def build_workbook(bundle, checklist, review, docs, units, plan, sources, findings, coverage, analyses, *, details=False):
+def build_workbook(bundle, checklist, review, docs, units, plan, sources, findings, coverage, analyses, *, details=False, mode=None):
+    effective_mode = resolve_mode(review, mode)
+    if effective_mode == "focused":
+        workbook = Workbook()
+        workbook.remove(workbook.active)
+        opinions = zh.numbers(findings, "意见")
+        parts = zh.numbers(units, "研究部分")
+        documents = zh.numbers(docs, "资料")
+        overview_rows = [
+            {"field": "方案", "value": review["title"]},
+            {"field": "日期", "value": review["date"]},
+            {"field": "审阅模式", "value": "快速审阅（focused）— 仅输出已识别核心问题与定位证据，未执行全量检查表逐项覆盖、逐句原文登记及跨文件全清单留痕。"},
+            {"field": "输入范围", "value": zh.SCOPE[review["input_scope"]]},
+            {"field": "检索说明", "value": review["retrieval_note"]},
+            {"field": "复核要求", "value": "审阅草稿供合格统计师复核确认。"},
+        ]
+        for u in units.values():
+            overview_rows.append({
+                "field": f"{parts[u['id']]} · {u['title']}",
+                "value": depth.join(u["purpose"], u["structure"], u["comparison"], u["inference"]),
+            })
+        for d in docs.values():
+            overview_rows.append({"field": f"{documents[d['id']]} · {zh.ROLES[d['role']]}", "value": document_label(d)})
+        for s in sources.values():
+            overview_rows.append({"field": f"参考 · {s['title']}", "value": depth.join(s["version"], s["url"], s["locator"])})
+        summary = add_table(workbook, "审核概览", columns("field|项目|26;value|内容与统计|96"), overview_rows)
+        for label in (*zh.SEVERITY.values(), "统计师复核"):
+            summary.append([f"级别 · {label}", f'=COUNTIF(审阅意见!$B:$B,"{label}")'])
+        for label in zh.STATUS.values():
+            summary.append([f"状态 · {label}", f'=COUNTIF(审阅意见!$G:$G,"{label}")'])
+
+        comment_rows = []
+        for k, f in findings.items():
+            rationale = f["rationale"]
+            if present(f, "reading_a") and present(f, "reading_b"):
+                rationale = f"可能理解一：{f['reading_a']}\n可能理解二：{f['reading_b']}\n{rationale}"
+            comment_rows.append({
+                "id": opinions[k],
+                "priority": zh.SEVERITY[f["severity"]] if f.get("severity") else "统计师复核",
+                "location": depth.join(f"{parts[f['unit_id']]} · {f['locator']}", f["evidence"]),
+                "rationale": rationale,
+                "comment": f["comment"],
+                "sources": finding_evidence(f, review, docs, sources, checklist, localize=True),
+                "status": zh.STATUS[f.get("status", "Open")],
+                "followup": depth.join(f.get("author_response"), f.get("reviewer_followup")),
+            })
+        comments = add_table(
+            workbook,
+            "审阅意见",
+            columns(
+                "id|编号|12;priority|级别|14;location|位置与原文|46;rationale|问题与影响|44;"
+                "comment|修改意见|46;sources|依据与来源|56;status|状态|14;followup|回复与复核|30"
+            ),
+            comment_rows,
+        )
+        status_list = DataValidation(type="list", formula1='"' + ",".join(zh.STATUS.values()) + '"')
+        status_list.showErrorMessage = True
+        comments.add_data_validation(status_list)
+        status_list.add(f"G2:G{max(comments.max_row + 200, 2)}")
+        comments.freeze_panes = "C2"
+        sev_colors = {"严重": "F4B6AF", "主要": "FAD7A0", "次要": "F9EAC2", "编辑性": "DFE9F2", "统计师复核": "E8EEF5"}
+        for idx in range(2, comments.max_row + 1):
+            label = comments.cell(idx, 2).value
+            if label in sev_colors:
+                comments.cell(idx, 2).fill = PatternFill("solid", fgColor=sev_colors[label])
+        return workbook
+
     if review["checklist_version"] != "0.2.1":
         opinions = zh.numbers(findings, "意见")
         parts = zh.numbers(units, "研究部分")
@@ -522,11 +618,14 @@ def main(argv=None):
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--details", action="store_true", help="Include the optional Traceability tab")
+    parser.add_argument("--mode", choices=["full", "focused"], default=None,
+                        help="Override review mode (defaults to review.review_mode or full)")
     args = parser.parse_args(argv)
     try:
         checklist = yaml.safe_load(CHECKLIST.read_text(encoding="utf-8"))
         bundle = json.loads(args.input.read_text(encoding="utf-8-sig"))
         review, docs, units = get_scope(bundle, checklist)
+        effective_mode = resolve_mode(review, args.mode)
         plan = list(plan_checks(units, docs, checklist))
         if args.command == "plan":
             for unit, item, state, note in plan:
@@ -538,15 +637,15 @@ def main(argv=None):
                         print(f"{analysis}\t{slot}\treview-analysis")
             return 0
 
-        sources, findings, coverage, analyses = validate(bundle, checklist, docs, units, plan)
+        sources, findings, coverage, analyses = validate(bundle, checklist, docs, units, plan, mode=effective_mode)
         if args.command == "check":
-            print(f"Validated {len(units)} unit(s), {len(coverage)} review records, {len(findings)} finding(s)")
+            print(f"Validated ({effective_mode}) {len(units)} unit(s), {len(coverage)} review records, {len(findings)} finding(s)")
             return 0
 
         require(args.out is not None and args.out.suffix.lower() == ".xlsx", "build requires --out ending in .xlsx")
         workbook = build_workbook(
             bundle, checklist, review, docs, units, plan, sources, findings, coverage, analyses,
-            details=args.details,
+            details=args.details, mode=effective_mode,
         )
         with io.BytesIO() as buffer:
             workbook.save(buffer)

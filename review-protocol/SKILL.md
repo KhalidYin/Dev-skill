@@ -16,8 +16,8 @@ Audit an existing clinical trial protocol. The review is for qualified statistic
 
 ```powershell
 python scripts/build_issue_log.py plan --input review.json
-python scripts/build_issue_log.py check --input review.json
-python scripts/build_issue_log.py build --input review.json --out protocol-review-issue-log.xlsx
+python scripts/build_issue_log.py check --input review.json [--mode focused]
+python scripts/build_issue_log.py build --input review.json --out protocol-review-issue-log.xlsx [--mode focused]
 ```
 
-Run these commands from the skill directory or use absolute paths. Python 3.9+, PyYAML and openpyxl 3.1+ are required. The builder checks the output contract and assembles the workbook. Assess the evidence and statistical logic before invoking it.
+**Review modes:** Default `full` mode enforces complete checklist coverage, analysis matrix, sentence-level inventory and peer comparison. When the user requests a rapid/focused review (e.g., urgent CRO/MW draft turnaround), set `"review_mode": "focused"` in `review` (or pass `--mode focused`): finding-level evidence, comparator, ambiguity and boundary rules remain strictly enforced, while exhaustive coverage/matrix/sentence/peer arrays are optional and the builder outputs a concise 2-tab workbook (`审核概览` + `审阅意见`) with an explicit scope disclosure, compatible with `annotate_docx.py`. Run these commands from the skill directory or use absolute paths. Python 3.9+, PyYAML and openpyxl 3.1+ are required. The builder checks the output contract and assembles the workbook. Assess the evidence and statistical logic before invoking it.

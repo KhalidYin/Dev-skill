@@ -47,6 +47,7 @@ CONFIDENCE = ["high", "medium", "low"]
 VERIFICATION = ["self", "independent-confirmed", "independent-disputed"]
 COVERAGE_STATUS = ["pass", "finding", "not-applicable", "not-assessable"]
 TRACKING_STATUS = ["Open", "Accepted", "Rejected", "Resolved", "Closed"]
+REVIEW_MODES = ["full", "focused"]
 
 # field -> (kind, required). kind: str | list | enum:<name> | date | id:<regex>
 SCHEMAS = {
@@ -60,6 +61,7 @@ SCHEMAS = {
         "dimensions_in_scope": ("list", True),
         "checklist_version": ("str", True),
         "language": ("str", True),
+        "review_mode": ("enum:REVIEW_MODES", False),
         "unit_ids": ("list", False),
         "analysis_ids": ("list", False),
         "limitations": ("list", False),
@@ -118,7 +120,8 @@ ID_FIELD = {"review": "review_id", "document": "document_id", "crosswalk": "row_
             "finding": "finding_id", "coverage": "item_id"}
 ENUMS = {"DOC_ROLES": DOC_ROLES, "MATCH_VALUES": MATCH_VALUES, "FINDING_TYPES": FINDING_TYPES,
          "SEVERITIES": SEVERITIES, "CONFIDENCE": CONFIDENCE, "VERIFICATION": VERIFICATION,
-         "COVERAGE_STATUS": COVERAGE_STATUS, "FINDING_DIMENSIONS": FINDING_DIMENSIONS}
+         "COVERAGE_STATUS": COVERAGE_STATUS, "FINDING_DIMENSIONS": FINDING_DIMENSIONS,
+         "REVIEW_MODES": REVIEW_MODES}
 
 
 for name, required, optional in [
@@ -393,7 +396,20 @@ def applicable_items(checklist: dict, review: dict) -> list[dict]:
     return applicable
 
 
-def check_records(records: list[dict], checklist: dict) -> tuple[list[str], dict]:
+def resolve_mode(review: dict, cli_mode: str | None = None) -> str:
+    declared = review.get("review_mode") or ""
+    if declared and declared not in REVIEW_MODES:
+        raise RecordError(f"review.review_mode='{declared}' not in {REVIEW_MODES}.")
+    if cli_mode is not None:
+        if cli_mode not in REVIEW_MODES:
+            raise RecordError(f"--mode '{cli_mode}' not in {REVIEW_MODES}.")
+        if declared and declared != cli_mode:
+            raise RecordError(f"review.review_mode ({declared}) disagrees with --mode ({cli_mode}).")
+        return cli_mode
+    return declared or "full"
+
+
+def check_records(records: list[dict], checklist: dict, mode: str | None = None) -> tuple[list[str], dict]:
     """Return (errors, grouped records). Empty errors means the set is buildable."""
     errors: list[str] = []
     grouped: dict[str, list[dict]] = {t: [] for t in SCHEMAS}
@@ -409,6 +425,12 @@ def check_records(records: list[dict], checklist: dict) -> tuple[list[str], dict
         errors.append(f"Exactly one review record is required (found {len(grouped['review'])}).")
         return errors, grouped
     review = grouped["review"][0]
+    try:
+        effective_mode = resolve_mode(review, mode)
+    except RecordError as exc:
+        errors.append(str(exc))
+        return errors, grouped
+    focused = effective_mode == "focused"
     docs = {d["document_id"]: d for d in grouped["document"]}
     roles = {d["role"] for d in docs.values()}
     sap_doc = docs.get(review["sap_document_id"])
@@ -423,9 +445,10 @@ def check_records(records: list[dict], checklist: dict) -> tuple[list[str], dict
         coverage[c["item_id"]] = c
 
     applicable = {i["id"]: i for i in applicable_items(checklist, review)}
-    for item_id in applicable:
-        if item_id not in coverage:
-            errors.append(f"Missing coverage for applicable item {item_id}.")
+    if not focused:
+        for item_id in applicable:
+            if item_id not in coverage:
+                errors.append(f"Missing coverage for applicable item {item_id}.")
     for item_id, c in coverage.items():
         item = checklist["by_id"][item_id]
         if item_id not in applicable and c["status"] != "not-applicable":
@@ -455,17 +478,20 @@ def check_records(records: list[dict], checklist: dict) -> tuple[list[str], dict
         src = f["comparator_source"]
         if src and src != "SAP" and src not in docs:
             errors.append(f"{fid}.comparator_source '{src}' is not a defined document or 'SAP'.")
-        for item_id in f["checklist_items"]:
-            c = coverage.get(item_id)
-            if not c or c["status"] != "finding" or fid not in c["finding_ids"]:
-                errors.append(f"{fid} lists {item_id} but that item's coverage does not list {fid}.")
-        if f["dimension"] != "MTH" and fid not in referenced:
-            errors.append(f"{fid} is not referenced by any coverage record.")
+        if f.get("report_module") and f["report_module"] not in report_layout.MODULES:
+            errors.append(f"{fid}: unknown report_module '{f['report_module']}'.")
+        if not focused:
+            for item_id in f["checklist_items"]:
+                c = coverage.get(item_id)
+                if not c or c["status"] != "finding" or fid not in c["finding_ids"]:
+                    errors.append(f"{fid} lists {item_id} but that item's coverage does not list {fid}.")
+            if f["dimension"] != "MTH" and fid not in referenced:
+                errors.append(f"{fid} is not referenced by any coverage record.")
     for x in grouped["crosswalk"]:
         for fid in x["finding_ids"]:
             if fid not in findings:
                 errors.append(f"crosswalk {x['row_id']} references undefined finding {fid}.")
-    if review["checklist_version"] in {"1.1.0","1.2.0"}:
+    if not focused and review["checklist_version"] in {"1.1.0","1.2.0"}:
         try:
             analysis_ids = review.get("analysis_ids", [])
             if not analysis_ids or len(set(analysis_ids)) != len(analysis_ids) or "研究" in analysis_ids:
@@ -492,8 +518,16 @@ def check_records(records: list[dict], checklist: dict) -> tuple[list[str], dict
 
 # ---------------------------------------------------------------- workbook
 
-def build_workbook(grouped: dict, checklist: dict, out_path: Path) -> None:
+def build_workbook(grouped: dict, checklist: dict, out_path: Path, mode: str | None = None) -> None:
     review = grouped["review"][0]
+    effective_mode = resolve_mode(review, mode)
+    if effective_mode == "focused":
+        wb, _ = report_layout.build_focused(grouped, checklist, TRACKING_STATUS)
+        with io.BytesIO() as buf:
+            wb.save(buf)
+            with out_path.open("xb") as target:
+                target.write(buf.getbuffer())
+        return
     if review["checklist_version"] == "1.2.0":
         wb, _ = report_layout.build(grouped, checklist, TRACKING_STATUS)
         with io.BytesIO() as buf:
@@ -757,9 +791,11 @@ def main(argv: list[str] | None = None) -> int:
     p_imp.add_argument("--input", required=True, type=Path)
     p_check = sub.add_parser("check")
     p_check.add_argument("--run-dir", required=True, type=Path)
+    p_check.add_argument("--mode", choices=REVIEW_MODES, default=None)
     p_build = sub.add_parser("build")
     p_build.add_argument("--run-dir", required=True, type=Path)
     p_build.add_argument("--out", required=True, type=Path)
+    p_build.add_argument("--mode", choices=REVIEW_MODES, default=None)
     args = parser.parse_args(argv)
 
     checklist = load_checklist()
@@ -774,7 +810,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"OK: imported {counts}")
             return 0
         records = read_staged(args.run_dir)
-        errors, grouped = check_records(records, checklist)
+        errors, grouped = check_records(records, checklist, mode=args.mode)
         if errors:
             print(f"CHECK FAILED ({len(errors)} problem(s)):")
             for e in errors:
@@ -788,7 +824,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Refusing to overwrite existing file: {args.out}")
             return 1
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        build_workbook(grouped, checklist, args.out)
+        build_workbook(grouped, checklist, args.out, mode=args.mode)
         print(f"BUILT: {args.out} {counts}")
         return 0
     except RecordError as exc:

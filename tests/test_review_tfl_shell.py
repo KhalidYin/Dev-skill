@@ -322,6 +322,72 @@ class ReviewTflShellTests(unittest.TestCase):
             self.assertGreaterEqual(parsed.astimezone(tz_plus8), datetime(2026, 12, 8, 9, 0, 0, tzinfo=tz_plus8))
             self.assertLessEqual(parsed.astimezone(tz_plus8), now_local)
 
+    def test_focused_mode_builds_two_sheet_workbook_and_annotates_without_full_checks(self):
+        import docx
+
+        annotate_script = SKILL / "scripts" / "annotate_docx.py"
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            minimal = {
+                "review": {
+                    "title": "快速样表审阅测试", "date": "2026-12-08",
+                    "checklist_version": CORE["checklist_version"],
+                    "study_context": "Single-arm ORR", "scope": "Table 14.2.1",
+                    "limitations": "仅核查核心疗效样表", "review_mode": "focused",
+                },
+                "documents": [
+                    {"id": "S", "role": "shell", "title": "TFL Shells", "version": "1.0", "date": "2026-12-01", "location": "shells.docx"},
+                    {"id": "P", "role": "sap", "title": "SAP", "version": "1.0", "date": "2026-12-01", "location": "sap.pdf"},
+                ],
+                "shells": [
+                    {"id": "T1", "document_id": "S", "type": "T", "title": "ORR", "locator": "Table 14.2.1"},
+                ],
+                "findings": [{
+                    "id": "F001", "target_ids": ["T1"], "type": "inconsistency", "priority": "Major",
+                    "confidence": "high", "comment": "请将分母改为全部已治疗受试者。",
+                    "rationale": "与 SAP 预设分母不一致。",
+                    "evidence": [
+                        ev("S", "Table 14.2.1 note a", "Evaluable population denominator"),
+                        ev("P", "§8.1", "All-treated denominator"),
+                    ],
+                }],
+            }
+            inp, out = folder / "focused.json", folder / "focused.xlsx"
+            inp.write_text(json.dumps(minimal, ensure_ascii=False), encoding="utf-8")
+            self.assertEqual(0, self.cli("check", "--input", inp).returncode)
+            self.assertNotEqual(0, self.cli("check", "--input", inp, "--mode", "full").returncode)
+            res = self.cli("build", "--input", inp, "--out", out)
+            self.assertEqual(0, res.returncode, res.stderr)
+            wb = load_workbook(out)
+            self.assertEqual(wb.sheetnames, ["审核概览", "审阅意见"])
+            overview_text = "\n".join(str(r[1]) for r in wb["审核概览"].iter_rows(values_only=True))
+            self.assertIn("快速审阅（focused）", overview_text)
+            self.assertEqual(wb["审阅意见"]["A2"].value, "意见001")
+            self.assertEqual(wb["审阅意见"]["C2"].value, "主要")
+            wb.close()
+
+            # Comparator rule still strictly enforced in focused mode
+            bad = copy.deepcopy(minimal)
+            bad["findings"][0]["evidence"] = [ev("S", "Table 14.2.1 note a", "Evaluable population denominator")]
+            bad_inp = folder / "bad.json"
+            bad_inp.write_text(json.dumps(bad, ensure_ascii=False), encoding="utf-8")
+            self.assertNotEqual(0, self.cli("check", "--input", bad_inp).returncode)
+
+            # Word annotation works seamlessly with focused bundle
+            shell_doc = folder / "shells.docx"
+            reviewed = folder / "shells_reviewed.docx"
+            doc = docx.Document()
+            doc.add_heading("Table 14.2.1 ORR", level=2)
+            tbl = doc.add_table(rows=1, cols=1)
+            tbl.cell(0, 0).text = "Evaluable population denominator"
+            doc.save(shell_doc)
+            ann = subprocess.run([sys.executable, "-X", "utf8", str(annotate_script),
+                                  "--input", str(inp), "--shell", str(shell_doc),
+                                  "--out", str(reviewed), "--confirmed"],
+                                 capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(ann.returncode, 0, ann.stderr + ann.stdout)
+            self.assertEqual(1, len(docx.Document(str(reviewed)).comments))
+
 
 if __name__ == "__main__":
     unittest.main()

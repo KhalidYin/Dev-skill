@@ -306,3 +306,9 @@
 
 - 将当日 `09:00` 至当前本地时间自然随机分布及 `w:date` / `w16cex:dateUtc`（`commentsIds.xml` + `commentsExtensible.xml`）严格 UTC 同步逻辑补齐至 `review-sap/scripts/annotate_docx.py` 与 `review-tfl-shell/scripts/annotate_docx.py`，并更新对应 `references/docx-comments.md`。
 - 在 `tests/test_review_sap.py` 与 `tests/test_review_tfl_shell.py` 补齐时间戳区间与 OOXML 双字段一致性单元测试，全部通过并推送远端仓库。
+
+### R058 [13:15] 三套审阅技能新增 `focused` 快速审阅模式
+
+- 为 `review-protocol`、`review-sap`、`review-tfl-shell` 的构建脚本新增 `review_mode`（`full` 默认 / `focused` 快速审阅）及 `--mode` 参数，并在 `SKILL.md`、输出契约、`USAGE.md` 与 `PROJECT_SPEC.md` 同步说明。
+- `focused` 模式保留全部问题级证据、对照证据、歧义读法及级别校验，免去全量检查表覆盖、分析矩阵、逐句原文及跨文件全清单的强制占位；输出含显式模式披露的精简中文工作簿（`审核概览` + `审阅意见`，SAP 附可选 `参数对照`），并直接兼容 `annotate_docx.py`。
+- 在三套测试文件补齐 `focused` 端到端单测（含精简构建、冲突模式拒绝、证据强校验保留及 Word 批注串联），全部审阅单测与全量校验通过后推送远端。

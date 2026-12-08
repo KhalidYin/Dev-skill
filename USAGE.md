@@ -42,6 +42,8 @@ python scripts/package_all.py
 
 ## 临床统计类 Skill 说明
 
+> **审阅双模式**：`review-protocol`、`review-sap`、`review-tfl-shell` 均支持默认的 **`full` 完整审计模式**（全量检查项覆盖、逐句与跨文件留痕）以及 **`focused` 快速审阅模式**（在 `review.review_mode` 设置 `"focused"` 或传 `--mode focused`；保留全部 finding 证据/对照校验，免去全量覆盖与逐句占位，直接输出 2 页精简 Excel 及可选 Word 批注，并在概览显式声明快速审阅范围）。
+
 ### 1. Review Protocol（`review-protocol`，v0.3.0）
 
 从生物统计师视角审阅现有临床试验方案：先按研究目的、比较结构、实施与推断判型，再执行章节完整性检查、逐分析矩阵追踪、逐句语义与同类研究对照，输出证据关联的 Excel 问题清单；若原方案为 `.docx`，经用户确认后可调用 `scripts/annotate_docx.py --confirmed` 输出纯批注副本（默认署名 `Khalid Yin` / `KY`，自然书面体）。

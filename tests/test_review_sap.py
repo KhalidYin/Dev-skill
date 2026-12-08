@@ -403,6 +403,46 @@ class ReviewSapBuilderTests(unittest.TestCase):
         self.assertGreaterEqual(parsed.astimezone(tz_plus8), datetime(2026, 12, 8, 9, 0, 0, tzinfo=tz_plus8))
         self.assertLessEqual(parsed.astimezone(tz_plus8), now_local)
 
+    def test_focused_mode_imports_builds_and_annotates_without_full_coverage(self):
+        import docx
+        import openpyxl
+
+        focused_review = {
+            **REVIEW,
+            "checklist_version": "1.2.0",
+            "review_mode": "focused",
+            "dimensions_in_scope": ["STR", "INT", "PRO", "PRG", "MTH"],
+        }
+        bundle = {
+            "review": focused_review,
+            "documents": [SAP_DOC, PROTOCOL_DOC],
+            "findings": [FINDING],
+        }
+        bundle_path = Path(self.tmp.name) / "focused.json"
+        bundle_path.write_text(json.dumps(bundle, ensure_ascii=False), encoding="utf-8")
+        out = Path(self.tmp.name) / "focused.xlsx"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(0, BUILDER.main(["import-bundle", "--run-dir", str(self.run_dir), "--input", str(bundle_path)]))
+            self.assertEqual(0, BUILDER.main(["check", "--run-dir", str(self.run_dir)]))
+            self.assertEqual(1, BUILDER.main(["check", "--run-dir", str(self.run_dir), "--mode", "full"]))
+            self.assertEqual(0, BUILDER.main(["build", "--run-dir", str(self.run_dir), "--out", str(out)]))
+        wb = openpyxl.load_workbook(out)
+        self.assertEqual(["审核概览", "审阅意见"], wb.sheetnames)
+        overview_text = "\n".join(str(r[1]) for r in wb["审核概览"].iter_rows(values_only=True))
+        self.assertIn("快速审阅（focused）", overview_text)
+        self.assertEqual("意见001", wb["审阅意见"]["A2"].value)
+        self.assertEqual("严重", wb["审阅意见"]["C2"].value)
+        wb.close()
+
+        sap = Path(self.tmp.name) / "sap_focused.docx"
+        reviewed = Path(self.tmp.name) / "sap_focused_reviewed.docx"
+        self._make_sap_docx(sap)
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = ANNOTATE.main(["--run-dir", str(self.run_dir), "--sap", str(sap),
+                                "--out", str(reviewed), "--confirmed"])
+        self.assertEqual(0, rc)
+        self.assertEqual(1, len(docx.Document(str(reviewed)).comments))
+
 
 class ReviewSapChecklistTests(unittest.TestCase):
     def test_checklist_integrity(self):

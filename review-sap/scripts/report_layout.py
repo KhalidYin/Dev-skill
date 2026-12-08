@@ -261,6 +261,110 @@ def build(grouped, checklist, statuses):
     return wb, rank
 
 
+def build_focused(grouped, checklist, statuses):
+    """Build a concise 2-sheet (or 3-sheet with crosswalk) workbook for focused SAP review."""
+    review = grouped["review"][0]
+    docs = {d["document_id"]: d for d in grouped["document"]}
+
+    def finding_key(f):
+        return (MODULES.index(module_for(f)), SEVERITIES.index(f["severity"]),
+                natural_key(f["sap_locator"]), f["finding_id"])
+
+    findings = sorted(grouped["finding"], key=finding_key)
+    rank = {f["finding_id"]: index for index, f in enumerate(findings)}
+
+    wb = Workbook()
+    wb.remove(wb.active)
+    summary = depth.sheet(wb, "审核概览", ["项目", "审核结论与阅读入口"], [32, 105], [
+        ["SAP", review["title"]],
+        ["审核日期", review["review_date"]],
+        ["审阅模式", "快速审阅（focused）— 仅输出已识别核心问题与定位证据，未执行全量检查项覆盖、逐句原文登记及跨文件全清单留痕。"],
+        ["检查表版本", review["checklist_version"]],
+        ["排序规则", "模块 → 严重度 → SAP 位置。问题编号保留用于跟踪。"],
+        ["复核要求", "审阅草稿供合格统计师逐项确认。"],
+        ["材料与范围限制", depth.join(*review.get("limitations", [])) or "快速审阅模式仅核查核心统计问题，未登记全量覆盖。"],
+    ])
+    for d in sorted(docs.values(), key=lambda x: x["document_id"]):
+        rc.literal(summary, [
+            f"{record_number(d['document_id'], '资料')} · {ROLE_LABELS.get(d['role'], d['role'])}",
+            depth.join(d["title"], f"v{d['version']}", d.get("date"), d.get("file_name")),
+        ])
+    tracking_labels = [STATUS_LABELS[status] for status in statuses]
+    for column, labels in [("C", SEVERITY_LABELS.values()), ("I", tracking_labels)]:
+        for label in labels:
+            summary.append([label, f"=COUNTIF(审阅意见!{column}:{column},A{summary.max_row + 1})"])
+
+    def support(f):
+        doc = docs.get(f["comparator_source"], {})
+        parts = []
+        if f["comparator_source"]:
+            source = record_number(f["comparator_source"], "资料") if doc else "SAP"
+            parts.append(depth.join("直接对照", source, doc.get("title"),
+                                    doc.get("version"), f["comparator_locator"], f["comparator_excerpt"]))
+        if f.get("peer_note"):
+            parts.append("参考资料说明\n" + f["peer_note"])
+        item_text = "、".join(check_number(i) for i in f["checklist_items"]) if f["checklist_items"] else "研究专项"
+        parts.append(depth.join("检查依据", item_text,
+                                "维度 · " + DIMENSION_LABELS[f["dimension"]],
+                                "置信度 · " + CONFIDENCE_LABELS[f["confidence"]],
+                                "核验 · " + VERIFICATION_LABELS[f["verification"]]))
+        return "\n\n".join(parts)
+
+    rows = [[
+        opinion_number(f["finding_id"]),
+        module_for(f),
+        SEVERITY_LABELS[f["severity"]],
+        depth.join(f["sap_locator"], f["sap_excerpt"]),
+        depth.join(f["issue"], f.get("judgment", "")),
+        f["rationale"],
+        f["recommendation"],
+        support(f),
+        STATUS_LABELS["Open"],
+        "",
+    ] for f in findings]
+    opinions = depth.sheet(
+        wb, "审阅意见",
+        ["编号", "审核模块", "级别", "SAP 位置与原文", "问题与审阅判断", "影响与理由",
+         "修改意见", "依据与补充支持", "状态", "回复与复核"],
+        [13, 27, 13, 44, 46, 38, 44, 56, 14, 30], rows,
+    )
+    opinions.freeze_panes = "D2"
+    validation = DataValidation(type="list", formula1='"' + ",".join(tracking_labels) + '"', showErrorMessage=True)
+    opinions.add_data_validation(validation)
+    validation.add(f"I2:I{max(500, opinions.max_row)}")
+
+    opinion_rows = {f["finding_id"]: index for index, f in enumerate(findings, 2)}
+    for module in MODULES:
+        members = [f for f in findings if module_for(f) == module]
+        if not members:
+            continue
+        rc.literal(summary, [module, f"{len(members)} 条意见"])
+        cell = summary.cell(summary.max_row, 1)
+        cell.hyperlink = Hyperlink(ref=cell.coordinate, location=f"'审阅意见'!A{opinion_rows[members[0]['finding_id']]}")
+        for f in members:
+            if f["severity"] in {"Critical", "Major"}:
+                rc.literal(summary, [opinion_number(f["finding_id"]) + " · " + SEVERITY_LABELS[f["severity"]], f["issue"]])
+
+    for index, f in enumerate(findings, 2):
+        cell = opinions.cell(index, 3)
+        cell.fill = PatternFill("solid", fgColor=COLORS.get(f["severity"], "FFFFFF"))
+        if index == 2 or module_for(findings[index - 3]) != module_for(f):
+            for c in opinions[index]:
+                c.border = Border(top=Side(style="medium", color="23445E"))
+            opinions.cell(index, 2).font = Font(bold=True, color="23445E")
+
+    if grouped["crosswalk"]:
+        depth.sheet(
+            wb, "参数对照", ["编号", "类别", "参数", "SAP 值及位置", "研究方案值及位置", "判定", "说明", "意见编号"],
+            [14, 24, 28, 48, 48, 20, 48, 18],
+            [[record_number(r["row_id"], "参数"), r["group"], r["parameter"], depth.join(r["sap_locator"], r["sap_value"]),
+              depth.join(r["protocol_locator"], r["protocol_value"]), MATCH_LABELS[r["match"]], r["note"],
+              opinion_list(r["finding_ids"])]
+             for r in sorted(grouped["crosswalk"], key=lambda r: (natural_key(r["group"]), natural_key(r["row_id"])))],
+        )
+    return wb, rank
+
+
 def render_comparisons(wb, grouped, docs, scope_labels, rank):
     nodes = grouped["inventory"]
     node_numbers = record_numbers(nodes, "条目")

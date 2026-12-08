@@ -44,11 +44,11 @@ Read [input-contract.md](references/input-contract.md) on every invocation. Mini
 python scripts/build_issue_log.py import-bundle --run-dir RUN --input bundle.json
 # Or stage single records incrementally:
 python scripts/build_issue_log.py add   --run-dir RUN --type review   --json-file review.json
-python scripts/build_issue_log.py check --run-dir RUN
-python scripts/build_issue_log.py build --run-dir RUN --out sap-review-issue-log.xlsx
+python scripts/build_issue_log.py check --run-dir RUN [--mode focused]
+python scripts/build_issue_log.py build --run-dir RUN --out sap-review-issue-log.xlsx [--mode focused]
 ```
 
-`import-bundle` validates every record atomically with the same per-record schema rules before updating staging. On Windows PowerShell, prefer `import-bundle` or `add --json-file record.json` to avoid quoting problems. Record schemas are in [record-schema.md](references/record-schema.md). `check` reports missing coverage for applicable items, undefined IDs, and Critical findings without comparator evidence. `build` refuses to run while `check` fails, and it refuses to overwrite an existing workbook. Requires Python 3.9+, openpyxl 3.1+ and `pyyaml`. `annotate_docx.py` also needs `python-docx` 1.2 or later.
+**Review modes:** Default `full` mode enforces complete checklist coverage, sentence-level inventory and cross-document reconciliation. When the user requests a rapid/focused review, set `"review_mode": "focused"` in `review` (or pass `--mode focused`): all finding-level evidence, comparator, severity and module rules remain strictly enforced, while exhaustive `coverage`, `passage`/`sentence`/`peer`, and `inventory`/`comparison` records are optional. The builder outputs a module-ordered 2-tab workbook (`审核概览` + `审阅意见`, plus optional `参数对照` when `crosswalk` rows are supplied) with an explicit scope disclosure, compatible with `annotate_docx.py`. `import-bundle` validates every record atomically with the same per-record schema rules before updating staging. On Windows PowerShell, prefer `import-bundle` or `add --json-file record.json` to avoid quoting problems. Record schemas are in [record-schema.md](references/record-schema.md). `check` reports missing coverage for applicable items, undefined IDs, and Critical findings without comparator evidence. `build` refuses to run while `check` fails, and it refuses to overwrite an existing workbook. Requires Python 3.9+, openpyxl 3.1+ and `pyyaml`. `annotate_docx.py` also needs `python-docx` 1.2 or later.
 
 ## Load on demand
 

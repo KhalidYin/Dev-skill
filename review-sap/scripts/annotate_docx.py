@@ -23,11 +23,19 @@ import sys
 import zipfile
 from pathlib import Path
 
+import importlib.util
 from lxml import etree
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_issue_log import (  # noqa: E402
-    SEVERITIES, RecordError, check_records, load_checklist, read_staged)
+_BUILDER_PATH = Path(__file__).resolve().parent / "build_issue_log.py"
+_BUILDER_SPEC = importlib.util.spec_from_file_location("_review_sap_build_issue_log", _BUILDER_PATH)
+_builder = importlib.util.module_from_spec(_BUILDER_SPEC)
+assert _BUILDER_SPEC and _BUILDER_SPEC.loader
+_BUILDER_SPEC.loader.exec_module(_builder)
+SEVERITIES = _builder.SEVERITIES
+RecordError = _builder.RecordError
+check_records = _builder.check_records
+load_checklist = _builder.load_checklist
+read_staged = _builder.read_staged
 
 RANK = {"Critical": 0, "Major": 1, "Minor": 2, "Editorial": 3, "n/a": 4}
 STYLES = ("sponsor", "structured")

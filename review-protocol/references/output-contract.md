@@ -67,4 +67,8 @@ This example is the intake for `plan`. Add crosswalk, chapter and other coverage
 
 ## Sentence and peer records
 
-Complete [semantic-review.md](semantic-review.md) before check/build. The four sheets are 审核概览、审阅意见、原句与全文对照、同类研究对照. The Chinese template uses 意见001-style references across sheets and 待处理、已回复、已关闭 for tracking. Use the displayed IDs in responses and reviewer-authored cross-references. Keep original titles, quotations, variables and locators for traceability. Use suggestion for a study-specific optimization with Minor or Editorial priority. Checklist 0.2.1 bundles retain their original workbook and optional details. Use 0.3.0 for new reviews.
+Complete [semantic-review.md](semantic-review.md) before check/build in `full` mode. The four sheets are 审核概览、审阅意见、原句与全文对照、同类研究对照. The Chinese template uses 意见001-style references across sheets and 待处理、已回复、已关闭 for tracking. Use the displayed IDs in responses and reviewer-authored cross-references. Keep original titles, quotations, variables and locators for traceability. Use suggestion for a study-specific optimization with Minor or Editorial priority. Checklist 0.2.1 bundles retain their original workbook and optional details. Use 0.3.0 for new reviews.
+
+## Focused review mode
+
+Set `"review_mode": "focused"` in `review` (or pass `--mode focused` on `check`/`build`) for rapid turnaround reviews focused on core findings and optional Word comments. Finding-level evidence, comparator, ambiguity, and basis checks remain strictly enforced; `sources`, `crosswalk`, `analyses`, `analysis_matrix`, `coverage`, `passages`, `sentences`, and `peers` become optional. The builder outputs a 2-tab workbook (`审核概览` + `审阅意见`) that explicitly discloses focused scope so it is never mistaken for a full audit.

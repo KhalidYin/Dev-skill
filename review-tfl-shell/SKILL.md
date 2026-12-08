@@ -16,8 +16,8 @@ Review existing shells against the study's analysis commitments. Read supplied d
 
 ```powershell
 python scripts/build_issue_log.py plan --input review.json
-python scripts/build_issue_log.py check --input review.json
-python scripts/build_issue_log.py build --input review.json --out tfl-shell-review.xlsx
+python scripts/build_issue_log.py check --input review.json [--mode focused]
+python scripts/build_issue_log.py build --input review.json --out tfl-shell-review.xlsx [--mode focused]
 ```
 
-Run from the skill directory or use absolute paths. Requires Python 3.9+, PyYAML and openpyxl. The builder validates links and evidence fields. Statistical interpretation and source verification are part of the review.
+**Review modes:** Default `full` mode enforces full target×checklist coverage and cross-document reconciliation. For rapid/focused shell review, set `"review_mode": "focused"` in `review` (or pass `--mode focused`): all finding-level evidence, target, comparator and ambiguity rules remain strictly enforced, while exhaustive `checks`, `analyses`, `inventory`, and `comparison` arrays are optional. The builder outputs a concise 2-tab workbook (`审核概览` + `审阅意见`) with an explicit scope disclosure, compatible with `annotate_docx.py`. Run from the skill directory or use absolute paths. Requires Python 3.9+, PyYAML and openpyxl. The builder validates links and evidence fields. Statistical interpretation and source verification are part of the review.

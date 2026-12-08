@@ -92,3 +92,7 @@ Core workbook sheets:
 `--details` adds **检查项明细** for individual items and evidence. Write study-specific extra check descriptions and group names in the user's language. Summary formulas recalculate on opening in Excel. Reopen the workbook to verify tabs, links, text and formulas. Deliver the workbook and identify the material inputs still needed.
 
 Version 0.2.0 adds the applicable comparison sheets and judgment, correction and peer columns. Version 0.1.0 replays historical inputs.
+
+## Focused review mode
+
+Set `"review_mode": "focused"` in `review` (or pass `--mode focused` on `check`/`build`) for rapid mock-shell reviews. Finding-level evidence, target validation, comparator requirements for Critical/error/inconsistency, and ambiguity reading checks remain strictly enforced; `analyses`, `checks`, `inventory`, and `comparison` become optional. The builder outputs a 2-tab workbook (`审核概览` + `审阅意见`) explicitly disclosing focused scope.

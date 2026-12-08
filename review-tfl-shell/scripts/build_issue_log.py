@@ -22,6 +22,7 @@ import report_zh as zh
 CHECKLIST = Path(__file__).resolve().parents[1] / "assets" / "checklist.yaml"
 STATES = {"pass", "finding", "not-applicable", "not-assessable"}
 PRIORITIES = {"Critical", "Major", "Minor", "Editorial", "Query"}
+REVIEW_MODES = {"full", "focused"}
 TRACKING = ("Open", "Responded", "Closed")
 COLLECTION_ROLES = {"crf", "collection-spec", "external-spec"}
 ROLES = COLLECTION_ROLES | rc.EXTRA_ROLES | {"protocol-amendment","dmc_charter","sponsor_sop"} | {"shell", "sap", "protocol", "convention", "adam-spec", "reference", "other"}
@@ -64,16 +65,32 @@ def evidence(records, docs, label):
         require(row["doc_id"] in docs, f"{label}: unknown evidence document")
 
 
-def intake(bundle, checklist):
+def resolve_mode(review, cli_mode=None):
+    declared = review.get("review_mode")
+    if declared is not None and declared != "":
+        require(declared in REVIEW_MODES, f"Unknown review_mode: {declared}")
+    if cli_mode is not None:
+        require(cli_mode in REVIEW_MODES, f"Unknown review_mode: {cli_mode}")
+        if declared and declared != cli_mode:
+            require(False, f"review.review_mode ({declared}) disagrees with --mode ({cli_mode})")
+        return cli_mode
+    return declared or "full"
+
+
+def intake(bundle, checklist, *, mode=None):
     require(isinstance(bundle, dict), "Review must be an object")
     review = bundle.get("review")
     text_fields(review, "title date checklist_version study_context scope limitations", "review")
+    effective_mode = resolve_mode(review, mode)
     require(review["checklist_version"] in {checklist["checklist_version"],"0.1.0"}, "Checklist version mismatch")
     docs = indexed(bundle, "documents", "role title version date location")
     require(all(d["role"] in ROLES for d in docs.values()), "Unknown document role")
     shells = indexed(bundle, "shells", "document_id type title locator")
     require(shells, "At least one shell required")
-    analyses = indexed(bundle, "analyses", "document_id title locator")
+    if effective_mode == "focused" and "analyses" not in bundle:
+        analyses = {}
+    else:
+        analyses = indexed(bundle, "analyses", "document_id title locator")
     require(not (shells.keys() & analyses.keys()), "Shell and analysis IDs must differ")
     for row in analyses.values():
         require(docs.get(row["document_id"], {}).get("role") == "sap", f"{row['id']}: SAP document required")
@@ -81,7 +98,7 @@ def intake(bundle, checklist):
         require(row["type"] in {"T", "F", "L"}, f"{row['id']}: type must be T, F or L")
         require(docs.get(row["document_id"], {}).get("role") == "shell", f"{row['id']}: shell document required")
         require(set(list_ids(row, "analysis_ids")) <= analyses.keys(), f"{row['id']}: unknown analysis")
-    if any(d["role"] == "sap" for d in docs.values()) and not analyses:
+    if effective_mode != "focused" and any(d["role"] == "sap" for d in docs.values()) and not analyses:
         require(isinstance(review.get("analysis_gap"), str) and review["analysis_gap"].strip(),
                 "Supplied SAP needs an analysis inventory or an explicit analysis_gap")
     return review, docs, shells, analyses
@@ -117,7 +134,8 @@ def plan_checks(docs, shells, analyses, checklist):
             yield target_id, item, state, note
 
 
-def validate(bundle, docs, shells, analyses, plan):
+def validate(bundle, docs, shells, analyses, plan, *, mode=None):
+    effective_mode = resolve_mode(bundle["review"], mode)
     findings = indexed(bundle, "findings", "type priority confidence comment rationale")
     targets = shells | analyses
     for fid, finding in findings.items():
@@ -142,6 +160,9 @@ def validate(bundle, docs, shells, analyses, plan):
             text_fields(finding, "reading_a reading_b", fid)
             require(finding["reading_a"].strip().casefold() != finding["reading_b"].strip().casefold(),
                     f"{fid}: readings must differ")
+
+    if effective_mode == "focused":
+        return findings, {}
 
     routed = {(tid, item["id"]): state for tid, item, state, _ in plan}
     reviews = bundle.get("checks")
@@ -268,7 +289,69 @@ def chinese_view(bundle, docs, shells, analyses, plan, findings, checked):
             display_checks, display_nodes, rows)
 
 
-def build(bundle, checklist, review, docs, shells, analyses, plan, findings, checked, details=False):
+def build(bundle, checklist, review, docs, shells, analyses, plan, findings, checked, details=False, *, mode=None):
+    effective_mode = resolve_mode(review, mode)
+    if effective_mode == "focused":
+        wb = Workbook()
+        wb.remove(wb.active)
+        doc_ids = zh.numbers(docs, "资料")
+        opinions = zh.numbers(findings, "意见")
+        target_labels = {}
+        for tid, s in shells.items():
+            target_labels[tid] = f"{s['locator']} · {s['title']}"
+        for aid, a in analyses.items():
+            target_labels[aid] = f"{a['locator']} · {a['title']}"
+        overview = [
+            ["审核", review["title"]],
+            ["日期", review["date"]],
+            ["审阅模式", "快速审阅（focused）— 仅输出已识别核心问题与定位证据，未执行全量检查项逐表覆盖及跨文件全清单留痕。"],
+            ["检查表", review["checklist_version"]],
+            ["研究类型与分析目标", review["study_context"]],
+            ["范围", review["scope"]],
+            ["待补材料与影响", review["limitations"]],
+        ]
+        overview.extend([f"{doc_ids[k]} · {zh.ROLES.get(d['role'], d['role'])}", f"{d['title']} · v{d['version']} · {d['date']}"]
+                        for k, d in docs.items())
+        summary = table(wb, "审核概览", ["项目", "内容"], overview, [27, 95])
+        for column, labels in [("C", zh.SEVERITY.values()), ("G", zh.STATUS.values())]:
+            for label in labels:
+                summary.append([label, f'=COUNTIF(审阅意见!${column}:${column},"{label}")'])
+
+        comment_rows = []
+        for fid, f in findings.items():
+            rationale = f["rationale"]
+            if f.get("reading_a"):
+                rationale = f"解释一：{f['reading_a']}\n解释二：{f['reading_b']}\n{rationale}"
+            if f.get("recommendation") and f["recommendation"] not in f["comment"]:
+                rationale = f"{rationale}\n修改建议：{f['recommendation']}"
+            comment_rows.append([
+                opinions[fid],
+                "\n".join(target_labels.get(t, t) for t in f["target_ids"]),
+                zh.SEVERITY[f["priority"]],
+                f["comment"],
+                rationale,
+                evidence_text(f["evidence"], docs),
+                zh.STATUS[f.get("status", "Open")],
+                f.get("author_response", ""),
+                f.get("reviewer_followup", ""),
+            ])
+        comments = table(
+            wb, "审阅意见",
+            ["意见编号", "样表／分析", "级别", "具体问题分析", "理由与修改建议", "位置、证据与来源", "状态", "作者回复", "复核意见"],
+            comment_rows, [12, 28, 13, 46, 46, 58, 14, 26, 26],
+        )
+        choices = DataValidation(type="list", formula1='"' + ",".join(zh.STATUS.values()) + '"')
+        choices.showErrorMessage = True
+        comments.add_data_validation(choices)
+        choices.add(f"G2:G{max(200, comments.max_row + 200)}")
+        comments.freeze_panes = "C2"
+        sev_colors = {"严重": "F4B6AF", "主要": "FAD7A0", "次要": "F9EAC2", "编辑性": "DFE9F2", "待确认": "E8EEF5"}
+        for idx in range(2, comments.max_row + 1):
+            label = comments.cell(idx, 3).value
+            if label in sev_colors:
+                comments.cell(idx, 3).fill = PatternFill("solid", fgColor=sev_colors[label])
+        return wb
+
     current = review["checklist_version"] == "0.2.0"
     if current:
         panels = rc.enabled("tfl", {d["role"] for d in docs.values()})
@@ -357,23 +440,26 @@ def main(argv=None):
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--details", action="store_true")
+    parser.add_argument("--mode", choices=["full", "focused"], default=None,
+                        help="Override review mode (defaults to review.review_mode or full)")
     args = parser.parse_args(argv)
     try:
         checklist = yaml.safe_load(CHECKLIST.read_text(encoding="utf-8"))
         bundle = json.loads(args.input.read_text(encoding="utf-8-sig"))
         checklist = extend_checklist(bundle, checklist)
-        review, docs, shells, analyses = intake(bundle, checklist)
+        review, docs, shells, analyses = intake(bundle, checklist, mode=args.mode)
+        effective_mode = resolve_mode(review, args.mode)
         plan = list(plan_checks(docs, shells, analyses, checklist))
         if args.command == "plan":
             for tid, item, state, note in plan:
                 print(f"{tid}\t{item['id']}\t{state}\t{note}")
             return 0
-        findings, checked = validate(bundle, docs, shells, analyses, plan)
+        findings, checked = validate(bundle, docs, shells, analyses, plan, mode=effective_mode)
         if args.command == "check":
-            print(f"Validated {len(shells)} shells, {len(analyses)} analyses and {len(findings)} comments")
+            print(f"Validated ({effective_mode}) {len(shells)} shells, {len(analyses)} analyses and {len(findings)} comments")
             return 0
         require(args.out is not None and args.out.suffix.lower() == ".xlsx", "build needs --out file.xlsx")
-        wb = build(bundle, checklist, review, docs, shells, analyses, plan, findings, checked, args.details)
+        wb = build(bundle, checklist, review, docs, shells, analyses, plan, findings, checked, args.details, mode=effective_mode)
         with io.BytesIO() as buffer:
             wb.save(buffer)
             with args.out.open("xb") as output:

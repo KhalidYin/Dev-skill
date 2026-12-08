@@ -382,6 +382,75 @@ class ReviewProtocolTests(unittest.TestCase):
             self.assertEqual(len(set(w_dates)), 2)
             self.assertEqual(w_dates, sorted(w_dates))
 
+    def test_focused_mode_builds_two_sheet_workbook_and_annotates_without_full_coverage(self):
+        import docx
+
+        annotate_script = ROOT / "scripts" / "annotate_docx.py"
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            minimal = {
+                "review": {
+                    "title": "快速方案审阅测试", "date": "2026-12-08", "protocol_id": "DOC-1",
+                    "checklist_version": CHECKLIST["checklist_version"], "input_scope": "full",
+                    "retrieval_status": "unavailable", "retrieval_note": "Offline quick review",
+                    "review_mode": "focused",
+                },
+                "documents": [
+                    {"id": "DOC-1", "role": "protocol", "title": "Protocol", "version": "1.0",
+                     "date": "2026-12-01", "location": "protocol.docx"},
+                ],
+                "units": [copy.deepcopy(RCT)],
+                "findings": [{
+                    "id": "F-1", "unit_id": "R", "item_ids": ["N-02"], "type": "inconsistency",
+                    "severity": "Major", "confidence": "high",
+                    "locator": "§10.1", "evidence": "Total sample size is 120.",
+                    "other_doc_id": "DOC-1", "other_locator": "§1", "other_evidence": "Synopsis states 100.",
+                    "comment": "请核对并统一摘要与统计章节的总样本量。", "rationale": "两处样本量不一致影响随机化与检验把握度。",
+                }],
+            }
+            inp, out = folder / "focused.json", folder / "focused.xlsx"
+            inp.write_text(json.dumps(minimal, ensure_ascii=False), encoding="utf-8")
+            for cmd in ("check", "build"):
+                args = [sys.executable, "-X", "utf8", str(SCRIPT), cmd, "--input", str(inp)]
+                if cmd == "build":
+                    args += ["--out", str(out)]
+                proc = subprocess.run(args, capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            wb = load_workbook(out)
+            self.assertEqual(wb.sheetnames, ["审核概览", "审阅意见"])
+            overview_text = "\n".join(str(r[1]) for r in wb["审核概览"].iter_rows(values_only=True))
+            self.assertIn("快速审阅（focused）", overview_text)
+            self.assertEqual(wb["审阅意见"]["A2"].value, "意见001")
+            self.assertEqual(wb["审阅意见"]["B2"].value, "主要")
+            wb.close()
+
+            # Conflicting CLI --mode must fail
+            bad_mode = subprocess.run([sys.executable, str(SCRIPT), "check", "--input", str(inp), "--mode", "full"],
+                                      capture_output=True, text=True, encoding="utf-8")
+            self.assertNotEqual(bad_mode.returncode, 0)
+
+            # Finding-level comparator rule still strictly enforced in focused mode
+            bad_finding = copy.deepcopy(minimal)
+            del bad_finding["findings"][0]["other_doc_id"]
+            del bad_finding["findings"][0]["other_locator"]
+            del bad_finding["findings"][0]["other_evidence"]
+            with self.assertRaisesRegex(ValueError, "comparator"):
+                self.validate(bad_finding)
+
+            # Word annotation works seamlessly with focused bundle
+            proto = folder / "protocol.docx"
+            reviewed = folder / "protocol_reviewed.docx"
+            doc = docx.Document()
+            doc.add_heading("10.1 Sample Size", level=1)
+            doc.add_paragraph("Total sample size is 120.")
+            doc.save(proto)
+            ann = subprocess.run([sys.executable, "-X", "utf8", str(annotate_script),
+                                  "--input", str(inp), "--protocol", str(proto),
+                                  "--out", str(reviewed), "--confirmed"],
+                                 capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(ann.returncode, 0, ann.stderr + ann.stdout)
+            self.assertEqual(len(docx.Document(str(reviewed)).comments), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

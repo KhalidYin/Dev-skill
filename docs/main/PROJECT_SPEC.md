@@ -62,7 +62,8 @@
 - 所有输出必须要求合格统计师审核，不得声称已批准或已完成法规合规判断。
 - `review-sap` 每个适用检查项必须有且仅有一个覆盖结论（`pass`、`finding`、`not-applicable`、`not-assessable`）；缺少对照文件时相关项只能为 `not-assessable`。
 - `review-sap` 问题记录支持 `import-bundle` 原子批量导入或 `add` 逐条以 JSON 暂存，并由 `build_issue_log.py` 校验后生成 Excel。Critical、PRO 维度及 `error`/`inconsistency` 问题必须同时给出 SAP 与对照证据的位置和内容。低置信度问题不得为 Critical。1.1.0 按研究目标评估方法适配性，实质错配须有具体对照证据。
-- `review-sap`、`review-protocol`、`review-tfl-shell` 均支持经用户明确确认（`--confirmed`）后通过 `annotate_docx.py` 向原 `.docx` 副本写入纯批注（默认作者 `Khalid Yin` / `KY`，默认自然书面体，不修改原文件）。
+- `review-sap`、`review-protocol`、`review-tfl-shell` 均支持经用户明确确认（`--confirmed`）后通过 `annotate_docx.py` 向原 `.docx` 副本写入纯批注（默认作者 `Khalid Yin` / `KY`，默认自然书面体，当日 `09:00` 至当前本地时间自然分布且 `w:date` 与 `w16cex:dateUtc` 严格 UTC 对齐，不修改原文件）。
+- `review-sap`、`review-protocol`、`review-tfl-shell` 均支持 `review_mode` 双档位：默认 `full` 完整审计模式与新增 `focused` 快速审阅模式（`review.review_mode: "focused"` 或 `--mode focused`）。`focused` 模式严格保留全部问题级证据、对照与歧义校验，免去全量检查项覆盖/逐句/跨文件占位记录，输出 2 页精简中文工作簿（`review-sap` 含可选 `参数对照`）并在 `审核概览` 显式披露审阅模式，且与 `annotate_docx.py` 无缝兼容。
 - `review-sap` 将变更披露与 Protocol 一致性分别判定。已披露且有理由的实质变更仍须记录在受影响的 PRO 检查项下。
 - `review-sap` 不改写 SAP 正文，不得把研究标识或原文写入网络检索。
 - `review-protocol` 按研究部分记录检查项的唯一覆盖结论。缺失附件或判型未定只影响依赖项，当前研究原文、适用指南或法规、公开先例分别记录。
