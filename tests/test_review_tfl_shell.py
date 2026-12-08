@@ -272,6 +272,56 @@ class ReviewTflShellTests(unittest.TestCase):
             self.assertIn("Correct the denominator", comments[0].text)
             self.assertNotIn("[F001", comments[0].text)
 
+    def test_annotate_docx_timestamps_natural_same_day_and_utc_aligned(self):
+        from datetime import datetime, timedelta, timezone
+        import zipfile
+        import docx
+        from lxml import etree
+
+        spec = importlib.util.spec_from_file_location("tfl_annotate", SKILL / "scripts" / "annotate_docx.py")
+        annotator = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(annotator)
+
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            bundle = fixture("single-arm")
+            bundle["shells"][0]["locator"] = "Table 14.2.1"
+            finding(bundle, ("T1",))
+            inp = folder / "review.json"
+            inp.write_text(json.dumps(bundle, ensure_ascii=False), encoding="utf-8")
+            shell_doc = folder / "shells.docx"
+            out = folder / "shells_reviewed.docx"
+            doc = docx.Document()
+            doc.add_heading("Table 14.2.1 Objective Response Rate", level=2)
+            tbl = doc.add_table(rows=1, cols=1)
+            tbl.cell(0, 0).text = "Evaluable population denominator"
+            doc.save(shell_doc)
+
+            tz_plus8 = timezone(timedelta(hours=8))
+            now_local = datetime(2026, 12, 8, 13, 5, 0, tzinfo=tz_plus8)
+            annotator.annotate(inp, shell_doc, out, "all", "Khalid Yin", "KY",
+                               now=now_local, seed=19)
+            self.assertEqual(1, len(docx.Document(str(out)).comments))
+            with zipfile.ZipFile(out, "r") as zf:
+                c_root = etree.fromstring(zf.read("word/comments.xml"))
+                id_root = etree.fromstring(zf.read("word/commentsIds.xml"))
+                ext_root = etree.fromstring(zf.read("word/commentsExtensible.xml"))
+            p2d = {
+                el.get(f"{{{annotator.W16CID_NS}}}paraId"): el.get(f"{{{annotator.W16CID_NS}}}durableId")
+                for el in id_root.findall(f"{{{annotator.W16CID_NS}}}commentId")
+            }
+            d2u = {
+                el.get(f"{{{annotator.W16CEX_NS}}}durableId"): el.get(f"{{{annotator.W16CEX_NS}}}dateUtc")
+                for el in ext_root.findall(f"{{{annotator.W16CEX_NS}}}commentExtensible")
+            }
+            c_el = c_root.find(f"{{{annotator.W_NS}}}comment")
+            w_date = c_el.get(f"{{{annotator.W_NS}}}date")
+            para_id = c_el.find(f"{{{annotator.W_NS}}}p").get(f"{{{annotator.W14_NS}}}paraId")
+            self.assertEqual(w_date, d2u[p2d[para_id]])
+            parsed = datetime.strptime(w_date, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+            self.assertGreaterEqual(parsed.astimezone(tz_plus8), datetime(2026, 12, 8, 9, 0, 0, tzinfo=tz_plus8))
+            self.assertLessEqual(parsed.astimezone(tz_plus8), now_local)
+
 
 if __name__ == "__main__":
     unittest.main()

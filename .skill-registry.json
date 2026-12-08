@@ -95,7 +95,7 @@
     "review-tfl-shell": {
       "status": "draft",
       "category": "clinical-statistics",
-      "last_modified": "2026-12-04",
+      "last_modified": "2026-12-08",
       "has_evals": true,
       "tags": ["clinical-trials", "tfl", "mock-shell", "review", "footnotes", "traceability", "excel"]
     }

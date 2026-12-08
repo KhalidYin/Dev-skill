@@ -301,3 +301,8 @@
 - 在 `review-protocol/SKILL.md` 及共享 `semantic-review.md`（`review-protocol` 与 `review-sap` 保持字节一致）按研究阶段与终点角色分层控制逐句审阅颗粒度，避免将探索性 PK/PD 或常规安全性 SAP 细则误判为方案遗漏。
 - 微调 `review-protocol/assets/checklist.yaml` 中 `CH-03`、`CH-07`、`ANA-02`、`SAF-01` 的检查说明，从源头防止方案审阅下钻过深。
 - 升级 `review-protocol/scripts/annotate_docx.py` 及 `references/docx-comments.md`：按当日 `09:00` 至当前本地时间生成自然递增的审阅时间戳（严禁未来时间），并将 `w:date` 与 `word/commentsIds.xml`、`word/commentsExtensible.xml` 中的 `w16cex:dateUtc` 严格同步为一致 UTC 时间。
+
+### R057 [13:07] 同步 SAP 与 TFL 样表批注脚本的 OOXML 时间戳规范
+
+- 将当日 `09:00` 至当前本地时间自然随机分布及 `w:date` / `w16cex:dateUtc`（`commentsIds.xml` + `commentsExtensible.xml`）严格 UTC 同步逻辑补齐至 `review-sap/scripts/annotate_docx.py` 与 `review-tfl-shell/scripts/annotate_docx.py`，并更新对应 `references/docx-comments.md`。
+- 在 `tests/test_review_sap.py` 与 `tests/test_review_tfl_shell.py` 补齐时间戳区间与 OOXML 双字段一致性单元测试，全部通过并推送远端仓库。

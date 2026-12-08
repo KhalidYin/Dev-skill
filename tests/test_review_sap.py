@@ -367,6 +367,42 @@ class ReviewSapBuilderTests(unittest.TestCase):
             self.assertEqual(0, BUILDER.main(["build", "--run-dir", str(self.run_dir), "--out", str(out)]))
         self.assertTrue(out.is_file())
 
+    def test_annotate_timestamps_natural_same_day_and_utc_aligned(self):
+        from datetime import datetime, timedelta, timezone
+        import zipfile
+        import docx
+        from lxml import etree
+
+        self.stage_valid_set()
+        sap = Path(self.tmp.name) / "sap_ts.docx"
+        out = Path(self.tmp.name) / "sap_ts_reviewed.docx"
+        self._make_sap_docx(sap)
+        tz_plus8 = timezone(timedelta(hours=8))
+        now_local = datetime(2026, 12, 8, 13, 5, 0, tzinfo=tz_plus8)
+        ANNOTATE.annotate(self.run_dir, sap, out, "Editorial", "Khalid Yin", "KY",
+                          now=now_local, seed=11)
+        reopened = docx.Document(str(out))
+        self.assertEqual(1, len(reopened.comments))
+        with zipfile.ZipFile(out, "r") as zf:
+            c_root = etree.fromstring(zf.read("word/comments.xml"))
+            id_root = etree.fromstring(zf.read("word/commentsIds.xml"))
+            ext_root = etree.fromstring(zf.read("word/commentsExtensible.xml"))
+        p2d = {
+            el.get(f"{{{ANNOTATE.W16CID_NS}}}paraId"): el.get(f"{{{ANNOTATE.W16CID_NS}}}durableId")
+            for el in id_root.findall(f"{{{ANNOTATE.W16CID_NS}}}commentId")
+        }
+        d2u = {
+            el.get(f"{{{ANNOTATE.W16CEX_NS}}}durableId"): el.get(f"{{{ANNOTATE.W16CEX_NS}}}dateUtc")
+            for el in ext_root.findall(f"{{{ANNOTATE.W16CEX_NS}}}commentExtensible")
+        }
+        c_el = c_root.find(f"{{{ANNOTATE.W_NS}}}comment")
+        w_date = c_el.get(f"{{{ANNOTATE.W_NS}}}date")
+        para_id = c_el.find(f"{{{ANNOTATE.W_NS}}}p").get(f"{{{ANNOTATE.W14_NS}}}paraId")
+        self.assertEqual(w_date, d2u[p2d[para_id]])
+        parsed = datetime.strptime(w_date, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        self.assertGreaterEqual(parsed.astimezone(tz_plus8), datetime(2026, 12, 8, 9, 0, 0, tzinfo=tz_plus8))
+        self.assertLessEqual(parsed.astimezone(tz_plus8), now_local)
+
 
 class ReviewSapChecklistTests(unittest.TestCase):
     def test_checklist_integrity(self):

@@ -58,3 +58,4 @@
 | R054 | 2026-11-30 | 09:16 | installation | - | 为 Antigravity 增加全局安装目标并核验七个技能链接 | `scripts/install.ps1`, `scripts/install.sh`, `README.md`, `docs/main/PROJECT_GUIDE.md` | active/DEVLOG-R041-R080.md |
 | R055 | 2026-12-04 | 10:40 | biostat-skills-upgrade | - | 升级三审阅技能 Word 批注、清理硬编码表述、新增 SAP 批量导入并恢复 tflshell 依赖 | `review-sap/`, `review-protocol/`, `review-tfl-shell/`, `tfls-shell/`, `USAGE.md`, `tests/` | active/DEVLOG-R041-R080.md |
 | R056 | 2026-12-08 | 11:30 | review-protocol-boundary | - | 补齐方案与 SAP 双向边界、分层逐句颗粒度、收窄四项检查并同步批注 UTC 时间戳 | `review-protocol/`, `review-sap/references/semantic-review.md`, `tests/test_review_protocol.py` | active/DEVLOG-R041-R080.md |
+| R057 | 2026-12-08 | 13:07 | review-docx-timestamps | - | 补齐 review-sap 与 review-tfl-shell 批注脚本的自然时间戳与 OOXML UTC 同步 | `review-sap/`, `review-tfl-shell/`, `tests/` | active/DEVLOG-R041-R080.md |

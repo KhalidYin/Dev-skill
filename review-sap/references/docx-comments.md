@@ -6,6 +6,7 @@ Produce this only after the user explicitly confirms they want it. Agreeing that
 
 - The SAP was supplied as `.docx`. For a PDF, say that comments can only be added to a Word file, and offer the Excel log as the deliverable.
 - `build_issue_log.py check --run-dir RUN` passes.
+- `python-docx` 1.2+ and `lxml` are installed.
 
 ## Ask before running
 
@@ -14,6 +15,7 @@ Settle choices with the user, using defaults when they do not answer:
 1. Minimum severity to comment. Default: all ranked findings (`Editorial`).
 2. Comment author label and initials. Default: `Khalid Yin` (`KY`).
 3. Comment style. Default: `sponsor` (natural external prose combining issue, rationale, and recommendation without machine tags). Use `--style structured` only when internal machine-tagged audit comments are requested.
+4. Timestamps: automatically distributed in natural ascending order across local `09:00` through the current system time on the generation date (never in the future), stored in UTC on `w:comment/@w:date` and synchronized with `w16cex:commentExtensible/@w16cex:dateUtc` (`word/commentsIds.xml` and `word/commentsExtensible.xml`) so Microsoft Word displays accurate local times without timezone drift.
 
 ## Run
 
